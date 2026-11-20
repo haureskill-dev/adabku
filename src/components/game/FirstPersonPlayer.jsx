@@ -68,6 +68,7 @@ export default function FirstPersonPlayer({ shields = 0 }) {
 
     // 1. Double Click (Klik 2x) untuk mengaktifkan / menonaktifkan Kontrol 360° Mouse di Laptop/Desktop
     const handleDoubleClick = (e) => {
+      if (useGameStore.getState().phase !== 'playing') return
       if (
         e?.target?.closest &&
         e.target.closest('button:not([data-pointerlock]), input, select, textarea, [role="dialog"]')
@@ -121,6 +122,7 @@ export default function FirstPersonPlayer({ shields = 0 }) {
     }
 
     const onMouseDown = (e) => {
+      if (useGameStore.getState().phase !== 'playing') return
       if (e.button !== 0) return
       if (document.pointerLockElement) return
       if (
@@ -142,12 +144,13 @@ export default function FirstPersonPlayer({ shields = 0 }) {
     const touchLookId = { current: null }
 
     const onTouchStart = (e) => {
+      if (useGameStore.getState().phase !== 'playing') return
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i]
         const target = document.elementFromPoint(t.clientX, t.clientY)
         if (
           target?.closest &&
-          target.closest('button, input, select, textarea, [role="button"], a, .pointer-events-auto, [data-no-drag]')
+          target.closest('button, input, select, textarea, [role="button"], [role="dialog"], a, .pointer-events-auto, [data-no-drag]')
         ) {
           continue
         }
@@ -162,6 +165,7 @@ export default function FirstPersonPlayer({ shields = 0 }) {
     }
 
     const onTouchMove = (e) => {
+      if (useGameStore.getState().phase !== 'playing') return
       if (touchLookId.current === null) return
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i]

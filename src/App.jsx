@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { KeyboardControls } from '@react-three/drei'
 import { keyboardMap } from './config/controls'
 import GameCanvas from './components/game/GameCanvas'
@@ -11,10 +12,24 @@ import Toast from './components/ui/Toast'
 import TouchControls from './components/ui/TouchControls'
 import { useGameHotkeys } from './hooks/useGameHotkeys'
 import { useGameStore } from './store/gameStore'
+import { multiplayerService } from './services/multiplayer'
 
 export default function App() {
   const phase = useGameStore((s) => s.phase)
+  const gameMode = useGameStore((s) => s.gameMode)
+  const roomCode = useGameStore((s) => s.roomCode)
   useGameHotkeys()
+
+  // Kelola koneksi multiplayer di level App agar tidak putus saat ganti level atau restart
+  useEffect(() => {
+    if (gameMode === 'multiplayer') {
+      multiplayerService.init(roomCode)
+      return () => {
+        multiplayerService.destroy()
+      }
+    }
+    multiplayerService.destroy()
+  }, [gameMode, roomCode])
 
   const inGame = phase === 'playing' || phase === 'paused' || phase === 'quiz' || phase === 'puzzle'
 

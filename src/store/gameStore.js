@@ -81,6 +81,7 @@ function pickQuizzes(level = 1) {
 
 const runState = (level = 1) => ({
   result: null, // 'selesai' | 'gagal'
+  finishedAt: null,
   score: 0,
   hearts: RULES.maxHearts,
   shields: 1, // 1 perisai awal pelindung
@@ -259,16 +260,20 @@ export const useGameStore = create((set, get) => ({
       sound.playWin() // Harmoni mulia tanpa tepuk tangan
     }
 
-    set({ phase: 'finished', result, score, best, unlockedLevels })
+    set({ phase: 'finished', result, score, best, unlockedLevels, finishedAt: Date.now() })
   },
 
   /* ---------- Kuis Adab (Level 1-4) ---------- */
   openQuiz: () => {
+    if (typeof document !== 'undefined' && document.pointerLockElement) {
+      document.exitPointerLock?.()
+    }
     const { checkpointIndex, quizOrder, laserReset } = get()
     const quiz = quizOrder[checkpointIndex] || quizOrder[0]
     if (!quiz) return
     set({
       phase: 'quiz',
+      isPointerLocked: false,
       activeQuiz: { quiz, picked: null, correct: false },
       laserReset: laserReset + 1,
     })
@@ -303,9 +308,14 @@ export const useGameStore = create((set, get) => ({
     const orb = LEVEL_5_ORBS.find((o) => o.id === orbId)
     if (!orb) return
 
+    if (typeof document !== 'undefined' && document.pointerLockElement) {
+      document.exitPointerLock?.()
+    }
+
     if (orb.kind === 'puzzle') {
       set({
         phase: 'puzzle',
+        isPointerLocked: false,
         activeOrb: orb,
         activePuzzle: {
           step: 'assemble', // 'assemble' | 'quiz' | 'solved'

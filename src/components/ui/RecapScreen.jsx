@@ -1,6 +1,8 @@
+import { useEffect, useMemo, useState } from 'react'
 import { CHECKPOINTS, RULES } from '../../config/track'
 import { LEVELS_CONFIG } from '../../data/adab'
 import { useGameStore } from '../../store/gameStore'
+import { multiplayerService } from '../../services/multiplayer'
 import { BigButton, Overlay, formatTime } from './primitives'
 import AdabkuLogo from './AdabkuLogo'
 
@@ -23,6 +25,67 @@ export default function RecapScreen() {
   const gameMode = s.gameMode
   const playerName = s.playerName || 'Ahmad'
   const levelInfo = LEVELS_CONFIG[currentLevel] || LEVELS_CONFIG[1]
+  const [remotePlayers, setRemotePlayers] = useState([])
+
+  useEffect(() => {
+    if (gameMode !== 'multiplayer') return
+    return multiplayerService.subscribe((list) => {
+      setRemotePlayers(list)
+    })
+  }, [gameMode])
+
+  const leaderboard = useMemo(() => {
+    const entries = [
+      {
+        id: multiplayerService.myPeerId || 'self',
+        name: playerName,
+        level: currentLevel,
+        score: s.score,
+        elapsed: s.elapsed,
+        progress: s.progress,
+        result: s.result,
+        finishedAt: s.finishedAt,
+        isSelf: true,
+      },
+      ...remotePlayers.map((p) => ({
+        id: p.id,
+        name: p.name || 'Teman Adab',
+        level: p.level || 1,
+        score: p.score ?? 0,
+        elapsed: p.elapsed ?? 0,
+        progress: p.progress ?? 0,
+        result: p.result ?? null,
+        finishedAt: p.finishedAt ?? null,
+        isSelf: false,
+      })),
+    ]
+
+    entries.sort((a, b) => {
+      const aWon = a.result === 'selesai'
+      const bWon = b.result === 'selesai'
+      if (aWon !== bWon) return aWon ? -1 : 1
+      if (aWon && bWon) {
+        const aTime = a.finishedAt ?? Number.MAX_SAFE_INTEGER
+        const bTime = b.finishedAt ?? Number.MAX_SAFE_INTEGER
+        if (aTime !== bTime) return aTime - bTime
+        if (a.elapsed !== b.elapsed) return a.elapsed - b.elapsed
+        return b.score - a.score
+      }
+
+      const aFailed = a.result === 'gagal'
+      const bFailed = b.result === 'gagal'
+      if (aFailed !== bFailed) return aFailed ? 1 : -1
+      if (a.level !== b.level) return b.level - a.level
+      if (a.progress !== b.progress) return b.progress - a.progress
+      return b.score - a.score
+    })
+
+    return entries
+  }, [playerName, currentLevel, s.score, s.elapsed, s.progress, s.result, s.finishedAt, remotePlayers])
+
+  const myRankIndex = leaderboard.findIndex((e) => e.isSelf)
+  const displayRank = myRankIndex >= 0 ? myRankIndex + 1 : s.rank
+  const displayTotal = gameMode === 'multiplayer' ? leaderboard.length : s.totalRacers
 
   const hasNextLevel = currentLevel < 5 && success
 
@@ -89,7 +152,7 @@ export default function RecapScreen() {
           {currentLevel < 5 ? (
             gameMode === 'multiplayer' ? (
               <span className="rounded-full bg-white/80 px-2.5 py-0.5 shadow-sm">
-                🏆 Juara {s.rank} dari {s.totalRacers} Pelari
+                🏆 Juara {displayRank} dari {displayTotal} Pemain
               </span>
             ) : (
               <span className="rounded-full bg-white/80 px-2.5 py-0.5 shadow-sm">
@@ -98,7 +161,9 @@ export default function RecapScreen() {
             )
           ) : (
             <span className="rounded-full bg-white/80 px-2.5 py-0.5 shadow-sm">
-              💧 Tembakan Air: {s.waterHits} Kali
+              {gameMode === 'multiplayer'
+                ? `🏆 Peringkat ${displayRank} dari ${displayTotal} Pemain`
+                : `💧 Tembakan Air: ${s.waterHits} Kali`}
             </span>
           )}
         </div>
@@ -117,6 +182,74 @@ export default function RecapScreen() {
         />
         <Stat icon="❤️" label="Nyawa Sisa" value={`${s.hearts}/${RULES.maxHearts}`} />
       </div>
+
+      {/* Leaderboard Pemenang Multiplayer */}
+      {gameMode === 'multiplayer' && (
+        <div className="mt-3.5 rounded-2xl border-2 border-amber-300 bg-amber-50/70 p-3 text-left shadow-sm">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-display text-sm font-black text-amber-950">
+              🏆 Leaderboard Pemenang ({s.roomCode})
+            </span>
+            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-amber-800 border border-amber-200">
+              {leaderboard.length} Pemain
+            </span>
+          </div>
+          <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+            {leaderboard.map((entry, idx) => {
+              const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`
+              const isWinner = idx === 0 && entry.result === 'selesai'
+              const statusText =
+                entry.result === 'selesai'
+                  ? `Selesai • ${formatTime(entry.elapsed)}`
+                  : entry.result === 'gagal'
+                  ? 'Belum berhasil'
+                  : `Sedang main • Lv.${entry.level} (${Math.round((entry.progress || 0) * 100)}%)`
+
+              return (
+                <div
+                  key={entry.id}
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs ${
+                    isWinner
+                      ? 'border-amber-400 bg-gradient-to-r from-amber-100 to-yellow-50 shadow-sm'
+                      : entry.isSelf
+                      ? 'border-emerald-400 bg-emerald-50'
+                      : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-display text-base font-black w-6 text-center shrink-0">
+                      {medal}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-display font-extrabold text-slate-900 truncate">
+                          {entry.name}
+                        </span>
+                        {entry.isSelf && (
+                          <span className="rounded-full bg-emerald-600 px-1.5 py-0.2 text-[9px] font-black text-white">
+                            Kamu
+                          </span>
+                        )}
+                        {isWinner && (
+                          <span className="rounded-full bg-amber-500 px-1.5 py-0.2 text-[9px] font-black text-white">
+                            👑 Pemenang Pertama
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] font-bold text-slate-500">{statusText}</div>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="font-display font-black text-amber-900 tabular-nums">
+                      ⭐ {entry.score}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Banner Level Terbuka */}
       {hasNextLevel && (

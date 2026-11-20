@@ -32,6 +32,8 @@ export default function Puzzle3x3Modal() {
   const [draggingIdx, setDraggingIdx] = useState(null)
 
   const boardRef = useRef(null)
+  const modalRef = useRef(null)
+  const rewardRef = useRef(null)
 
   const isAssembled = useMemo(() => {
     return tiles.every((val, idx) => val === idx)
@@ -129,14 +131,20 @@ export default function Puzzle3x3Modal() {
 
   return (
     <div
-      className="absolute inset-0 z-40 grid place-items-center bg-slate-900/40 p-3 animate-fade-in touch-none select-none"
+      role="dialog"
+      aria-modal="true"
+      data-no-drag="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 animate-fade-in select-none"
       onPointerUp={handlePointerUp}
       onPointerCancel={() => {
         setDraggingIdx(null)
         setHoveredIdx(null)
       }}
     >
-      <div className="relative w-full max-w-md rounded-3xl border-3 border-emerald-400 bg-white p-5 shadow-2xl">
+      <div
+        ref={modalRef}
+        className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain touch-pan-y rounded-3xl border-3 border-emerald-400 bg-white p-4 sm:p-5 shadow-2xl"
+      >
         {/* Header Kuis Puzzle & Logo Adabku Bulat */}
         <div className="text-center mb-3">
           <div className="flex items-center justify-center gap-2 mb-1.5">
@@ -163,7 +171,7 @@ export default function Puzzle3x3Modal() {
           <div className="mx-auto w-64 sm:w-72">
             <div
               ref={boardRef}
-              className="grid grid-cols-3 gap-1.5 p-2 rounded-2xl bg-slate-100 border-2 border-slate-200 shadow-inner"
+              className="grid grid-cols-3 gap-1.5 p-2 rounded-2xl bg-slate-100 border-2 border-slate-200 shadow-inner touch-none"
             >
               {tiles.map((tileTarget, currentPos) => {
                 const isSelected = selectedIdx === currentPos
@@ -247,8 +255,8 @@ export default function Puzzle3x3Modal() {
         {activePuzzle.step !== 'assemble' && (
           <div className="space-y-3">
             {/* Gambar Utuh yang Berhasil Disusun */}
-            <div className="mx-auto w-52 sm:w-60 overflow-hidden rounded-2xl border-2 border-emerald-400 shadow-md">
-              <FacelessIllustration type={activeOrb.puzzleImage} className="w-full h-44" />
+            <div className="mx-auto w-44 sm:w-56 overflow-hidden rounded-2xl border-2 border-emerald-400 shadow-md">
+              <FacelessIllustration type={activeOrb.puzzleImage} className="w-full h-32 sm:h-40" />
             </div>
 
             <div className="rounded-2xl bg-emerald-50 p-3 text-center border border-emerald-200">
@@ -276,7 +284,12 @@ export default function Puzzle3x3Modal() {
                     key={idx}
                     type="button"
                     disabled={activePuzzle.step === 'solved'}
-                    onClick={() => answerPuzzleQuiz(idx)}
+                    onClick={() => {
+                      answerPuzzleQuiz(idx)
+                      setTimeout(() => {
+                        rewardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+                      }, 80)
+                    }}
                     className={`w-full rounded-2xl border-2 p-3 text-left font-display text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] ${btnStyle}`}
                   >
                     <span className="mr-2 font-bold text-slate-400">
@@ -290,7 +303,10 @@ export default function Puzzle3x3Modal() {
 
             {/* Penjelasan & Hadiah */}
             {activePuzzle.step === 'solved' && (
-              <div className="animate-fade-in space-y-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 p-3.5 text-white shadow-lg text-center">
+              <div
+                ref={rewardRef}
+                className="animate-fade-in space-y-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 p-3.5 text-white shadow-lg text-center"
+              >
                 <p className="text-xs font-bold">{activeOrb.explanation}</p>
                 <div className="flex items-center justify-center gap-3 font-extrabold text-xs bg-white/20 rounded-xl py-1 px-3">
                   <span>+4 💧 Pistol Air</span>

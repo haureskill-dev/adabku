@@ -12,6 +12,8 @@ export const PEER_CONFIG = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' },
     ],
   },
 }
@@ -98,16 +100,13 @@ class MultiplayerService {
     const hostId = `adabku-room-${this.roomCode}`
 
     try {
-      const peer = new Peer(hostId, {
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-          ],
-        },
-      })
+      const peer = new Peer(hostId, PEER_CONFIG)
 
       peer.on('open', (id) => {
+        if (!this.isRunning) {
+          try { peer.destroy() } catch { }
+          return
+        }
         this.peer = peer
         this.isHost = true
         this.myPeerId = id
@@ -116,7 +115,7 @@ class MultiplayerService {
 
         // Dengarkan koneksi dari client (HP / laptop lain)
         peer.on('connection', (conn) => {
-          conn.on('open', () => {
+          const handleOpen = () => {
             this.attachConnection(conn)
             try {
               conn.send({
@@ -126,10 +125,18 @@ class MultiplayerService {
                 room: this.roomCode,
               })
               this.sendCurrentStateTo(conn)
-            } catch {}
+            } catch { }
             this.evaluateStatus()
-          })
+          }
+          if (conn.open) handleOpen()
+          else conn.on('open', handleOpen)
         })
+      })
+
+      peer.on('disconnected', () => {
+        if (this.isRunning && !peer.destroyed) {
+          try { peer.reconnect() } catch { }
+        }
       })
 
       peer.on('error', (err) => {
@@ -138,7 +145,7 @@ class MultiplayerService {
           console.info(`[Adabku Multiplayer] Room ${this.roomCode} sudah memiliki Host. Menghubungkan sebagai Klien...`)
           try {
             peer.destroy()
-          } catch {}
+          } catch { }
           this.setupPeerAsClient()
         } else {
           console.info('[Adabku Multiplayer] Broker info:', err?.type || err?.message)
@@ -154,17 +161,14 @@ class MultiplayerService {
     if (!this.isRunning) return
 
     try {
-      // Konfigurasi PeerJS menggunakan Google STUN Server sesuai spesifikasi
-      const peer = new Peer({
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-          ],
-        },
-      })
+      // Konfigurasi PeerJS menggunakan STUN Server
+      const peer = new Peer(PEER_CONFIG)
 
       peer.on('open', (id) => {
+        if (!this.isRunning) {
+          try { peer.destroy() } catch { }
+          return
+        }
         this.peer = peer
         this.isHost = false
         this.myPeerId = id
@@ -174,16 +178,35 @@ class MultiplayerService {
         this.connectToHost()
 
         peer.on('connection', (conn) => {
-          conn.on('open', () => {
+          const handleOpen = () => {
             this.attachConnection(conn)
             this.sendCurrentStateTo(conn)
             this.evaluateStatus()
-          })
+          }
+          if (conn.open) handleOpen()
+          else conn.on('open', handleOpen)
         })
       })
 
+      peer.on('disconnected', () => {
+        if (this.isRunning && !peer.destroyed) {
+          try { peer.reconnect() } catch { }
+        }
+      })
+
       peer.on('error', (err) => {
-        console.info('[Adabku Multiplayer] Client info:', err?.type || err?.message)
+        if (err?.type === 'peer-unavailable' && this.isRunning && !this.isHost) {
+          console.info(`[Adabku Multiplayer] Host room ${this.roomCode} belum aktif, beralih menjadi Host...`)
+          try { peer.destroy() } catch { }
+          if (!this.reconnectTimer) {
+            this.reconnectTimer = setTimeout(() => {
+              this.reconnectTimer = null
+              if (this.isRunning) this.setupPeerAsHost()
+            }, 400)
+          }
+        } else {
+          console.info('[Adabku Multiplayer] Client info:', err?.type || err?.message)
+        }
       })
     } catch (err) {
       console.warn('[Adabku Multiplayer] Client create error:', err)
@@ -195,19 +218,19 @@ class MultiplayerService {
     const hostId = `adabku-room-${this.roomCode}`
 
     try {
-      const conn = this.peer.connect(hostId)
+      const conn = this.peer.connect(hostId, { reliable: true })
       this.hostConn = conn
 
       const timeoutId = setTimeout(() => {
         if (!this.peers.has(hostId) && this.isRunning && !this.isHost) {
           console.info(`[Adabku Multiplayer] Host room ${this.roomCode} tidak merespons, mencoba inisialisasi sebagai Host...`)
-          try { conn.close() } catch {}
-          try { this.peer.destroy() } catch {}
+          try { conn.close() } catch { }
+          try { this.peer.destroy() } catch { }
           this.setupPeerAsHost()
         }
-      }, 3500)
+      }, 8000)
 
-      conn.on('open', () => {
+      const onOpen = () => {
         clearTimeout(timeoutId)
         console.info(`[Adabku Multiplayer] Terhubung dengan Host Room ${this.roomCode}!`)
         this.attachConnection(conn)
@@ -220,8 +243,11 @@ class MultiplayerService {
             room: this.roomCode,
           })
           this.sendCurrentStateTo(conn)
-        } catch {}
-      })
+        } catch { }
+      }
+
+      if (conn.open) onOpen()
+      else conn.on('open', onOpen)
 
       conn.on('close', () => {
         clearTimeout(timeoutId)
@@ -230,14 +256,15 @@ class MultiplayerService {
         this.peers.delete(hostId)
         this.updateStatus('connecting')
 
-        // Jika Host disconnect, coba ambil alih peran sebagai Host setelah 2 detik
+        // Jika Host disconnect, coba ambil alih peran sebagai Host setelah 1.5 detik
         if (this.isRunning && !this.reconnectTimer) {
           this.reconnectTimer = setTimeout(() => {
             this.reconnectTimer = null
             if (this.isRunning) {
+              try { this.peer?.destroy() } catch { }
               this.setupPeerAsHost()
             }
-          }, 2000)
+          }, 1500)
         }
       })
 
@@ -245,7 +272,7 @@ class MultiplayerService {
         clearTimeout(timeoutId)
         this.peers.delete(hostId)
       })
-    } catch {}
+    } catch { }
   }
 
   sendCurrentStateTo(conn) {
@@ -270,11 +297,17 @@ class MultiplayerService {
       level: store.currentLevel || 1,
       crouchT: player?.crouchT ?? 0,
       isJumping: Boolean((player?.y ?? 0) > 0.35),
+      score: store.score ?? 0,
+      progress: store.progress ?? 0,
+      phase: store.phase ?? 'playing',
+      result: store.result ?? null,
+      elapsed: store.elapsed ?? 0,
+      finishedAt: store.finishedAt ?? null,
       time: Date.now(),
     }
     try {
       conn.send(packet)
-    } catch {}
+    } catch { }
   }
 
   attachConnection(conn) {
@@ -282,18 +315,23 @@ class MultiplayerService {
       this.handleIncomingData(data, true)
     })
 
-    conn.on('close', () => {
+    const handleDisconnect = () => {
       this.peers.delete(conn.peer)
+      if (this.remotePlayers.delete(conn.peer)) {
+        this.notify()
+      }
       this.evaluateStatus()
-    })
+    }
 
-    conn.on('error', () => {
-      this.peers.delete(conn.peer)
-      this.evaluateStatus()
-    })
+    conn.on('close', handleDisconnect)
+    conn.on('error', handleDisconnect)
 
     this.peers.set(conn.peer, conn)
     this.evaluateStatus()
+  }
+
+  getRemotePlayer(id) {
+    return this.remotePlayers.get(id)
   }
 
   handleIncomingData(data, fromPeer = false) {
@@ -320,24 +358,71 @@ class MultiplayerService {
       const gStr = String(data.gender || 'boy').toLowerCase()
       const isGirl = gStr.includes('perempuan') || gStr.includes('girl')
       const normalizedGender = isGirl ? 'perempuan' : 'laki-laki'
+      const nextName = data.name || 'Teman Adab'
+      const nextLevel = data.level || 1
+      const nextScore = data.score ?? 0
+      const nextProgress = data.progress ?? 0
+      const nextPhase = data.phase ?? 'playing'
+      const nextResult = data.result ?? null
+      const nextElapsed = data.elapsed ?? 0
+      const nextFinishedAt = data.finishedAt ?? null
 
-      this.remotePlayers.set(senderId, {
-        id: senderId,
-        name: data.name || 'Teman Adab',
-        gender: normalizedGender,
-        color: normalizedGender === 'perempuan' ? '#f43f5e' : '#0284c7',
-        x: pos[0] ?? 0,
-        y: pos[1] ?? 0,
-        z: pos[2] ?? 0,
-        yaw: yaw,
-        level: data.level || 1,
-        crouchT: data.crouchT || 0,
-        isJumping: Boolean(data.isJumping),
-        lastSeen: Date.now(),
-      })
+      const existing = this.remotePlayers.get(senderId)
+      const metadataChanged =
+        !existing ||
+        existing.name !== nextName ||
+        existing.gender !== normalizedGender ||
+        existing.level !== nextLevel ||
+        existing.phase !== nextPhase ||
+        existing.result !== nextResult ||
+        existing.finishedAt !== nextFinishedAt ||
+        (nextPhase === 'finished' && existing.score !== nextScore)
 
-      this.notify()
-      this.evaluateStatus()
+      if (existing) {
+        existing.name = nextName
+        existing.gender = normalizedGender
+        existing.color = normalizedGender === 'perempuan' ? '#f43f5e' : '#0284c7'
+        existing.x = pos[0] ?? 0
+        existing.y = pos[1] ?? 0
+        existing.z = pos[2] ?? 0
+        existing.yaw = yaw
+        existing.level = nextLevel
+        existing.crouchT = data.crouchT || 0
+        existing.isJumping = Boolean(data.isJumping)
+        existing.score = nextScore
+        existing.progress = nextProgress
+        existing.phase = nextPhase
+        existing.result = nextResult
+        existing.elapsed = nextElapsed
+        existing.finishedAt = nextFinishedAt
+        existing.lastSeen = Date.now()
+      } else {
+        this.remotePlayers.set(senderId, {
+          id: senderId,
+          name: nextName,
+          gender: normalizedGender,
+          color: normalizedGender === 'perempuan' ? '#f43f5e' : '#0284c7',
+          x: pos[0] ?? 0,
+          y: pos[1] ?? 0,
+          z: pos[2] ?? 0,
+          yaw: yaw,
+          level: nextLevel,
+          crouchT: data.crouchT || 0,
+          isJumping: Boolean(data.isJumping),
+          score: nextScore,
+          progress: nextProgress,
+          phase: nextPhase,
+          result: nextResult,
+          elapsed: nextElapsed,
+          finishedAt: nextFinishedAt,
+          lastSeen: Date.now(),
+        })
+      }
+
+      if (metadataChanged) {
+        this.notify()
+        this.evaluateStatus()
+      }
 
       // Jika sebagai Host, teruskan paket ke klien lain di room yang sama (mesh relay)
       if (this.isHost && fromPeer) {
@@ -345,7 +430,7 @@ class MultiplayerService {
           if (peerId !== senderId && conn && conn.open) {
             try {
               conn.send({ ...data, _via: this.myPeerId })
-            } catch {}
+            } catch { }
           }
         }
       }
@@ -389,6 +474,12 @@ class MultiplayerService {
       level: myState.level ?? 1,
       crouchT: myState.crouchT ?? 0,
       isJumping: Boolean(myState.isJumping),
+      score: myState.score ?? 0,
+      progress: myState.progress ?? 0,
+      phase: myState.phase ?? 'playing',
+      result: myState.result ?? null,
+      elapsed: myState.elapsed ?? 0,
+      finishedAt: myState.finishedAt ?? null,
       time: Date.now(),
     }
 
@@ -396,7 +487,7 @@ class MultiplayerService {
     if (this.broadcastChannel) {
       try {
         this.broadcastChannel.postMessage(packet)
-      } catch {}
+      } catch { }
     }
 
     // 2. Kirim ke seluruh peer WebRTC yang terhubung
@@ -404,7 +495,7 @@ class MultiplayerService {
       if (conn && conn.open) {
         try {
           conn.send(packet)
-        } catch {}
+        } catch { }
       }
     }
   }
@@ -432,7 +523,7 @@ class MultiplayerService {
     for (const cb of this.statusSubscribers) {
       try {
         cb(status)
-      } catch {}
+      } catch { }
     }
   }
 
@@ -453,7 +544,7 @@ class MultiplayerService {
     for (const cb of this.subscribers) {
       try {
         cb(list)
-      } catch {}
+      } catch { }
     }
   }
 
@@ -471,14 +562,17 @@ class MultiplayerService {
       try {
         this.broadcastChannel.postMessage({ type: 'player_leave', senderId: this.myPeerId, id: this.myPeerId })
         this.broadcastChannel.close()
-      } catch {}
+      } catch { }
       this.broadcastChannel = null
     }
 
     for (const [, conn] of this.peers.entries()) {
       try {
+        if (conn.open) {
+          conn.send({ type: 'player_leave', senderId: this.myPeerId, id: this.myPeerId })
+        }
         conn.close()
-      } catch {}
+      } catch { }
     }
     this.peers.clear()
     this.hostConn = null
@@ -486,7 +580,7 @@ class MultiplayerService {
     if (this.peer) {
       try {
         this.peer.destroy()
-      } catch {}
+      } catch { }
       this.peer = null
     }
 
