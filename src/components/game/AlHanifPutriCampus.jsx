@@ -417,8 +417,13 @@ function ClassroomInterior({ centerX, zCenter, roomType = 'library' }) {
       )}
 
       {roomType === 'wudhu' && (
-        /* TEMPAT WUDHU & WASTAFEL: Keran Wudhu + Alas Karet Hitam + Wastafel Ganda + Cermin */
+        /* TEMPAT WUDHU & WASTAFEL: Keramik Hijau Tosca, Keran Wudhu, Alas Karet Hitam, Sekat Bambu, Wastafel & Cermin */
         <>
+          {/* Dinding Keramik Hijau Tosca Bagian Bawah */}
+          <mesh position={[0.6, 0.72, -2.66]}>
+            <boxGeometry args={[7.2, 1.44, 0.08]} />
+            <meshStandardMaterial color="#6ee7b7" roughness={0.35} />
+          </mesh>
           {/* Alas Karet Hitam Tempat Wudhu */}
           <mesh position={[0.6, 0.04, -1.2]}>
             <boxGeometry args={[6.4, 0.04, 1.8]} />
@@ -445,6 +450,11 @@ function ClassroomInterior({ centerX, zCenter, roomType = 'library' }) {
           <mesh position={[-3.85, 1.75, 0.4]}>
             <boxGeometry args={[0.06, 1.3, 2.6]} />
             <meshStandardMaterial color="#bae6fd" metalness={0.7} roughness={0.1} />
+          </mesh>
+          {/* Sekat Tirai Bambu / Kayu */}
+          <mesh position={[-2.6, 1.05, 2.1]} castShadow>
+            <boxGeometry args={[1.3, 2.1, 0.08]} />
+            <meshStandardMaterial color="#9a3412" roughness={0.8} />
           </mesh>
         </>
       )}
@@ -719,11 +729,46 @@ export default function AlHanifPutriCampus() {
         </mesh>
       </group>
 
-      {/* 4. PAPAN MISI & PAPAN BUDAYA MUTU SHOLEHAH DI HALAMAN */}
+      {/* 4. PAPAN MISI, LEMARI PIALA PRESTASI, KOTAK INFAQ & PAPAN BUDAYA MUTU SHOLEHAH */}
       {/* Papan MISI di Dinding Koridor */}
       <mesh position={[-2.0, 1.85, -6.32]}>
         <planeGeometry args={[1.6, 1.3]} />
         <meshStandardMaterial map={misiSignTex} />
+      </mesh>
+
+      {/* Lemari Kaca Piala Prestasi di Koridor Lantai 1 */}
+      <group position={[7.9, 0, -6.05]}>
+        <mesh position={[0, 1.15, 0]} castShadow>
+          <boxGeometry args={[2.2, 2.2, 0.45]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 1.15, 0.18]}>
+          <boxGeometry args={[2.0, 2.0, 0.12]} />
+          <meshStandardMaterial color="#e0f2fe" transparent opacity={0.45} />
+        </mesh>
+        {/* Deretan Piala Emas */}
+        {[-0.7, -0.35, 0, 0.35, 0.7].map((tx) => (
+          <group key={tx} position={[tx, 0, 0.04]}>
+            <mesh position={[0, 1.55, 0]}>
+              <cylinderGeometry args={[0.07, 0.05, 0.28, 10]} />
+              <meshStandardMaterial color="#f59e0b" metalness={0.7} roughness={0.2} />
+            </mesh>
+            <mesh position={[0, 0.95, 0]}>
+              <cylinderGeometry args={[0.08, 0.05, 0.32, 10]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.7} roughness={0.2} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Kotak Wakaf Pesantren Al-Hanif & Infaq Masjid Imam An-Nawawi */}
+      <mesh position={[9.5, 0.55, -6.05]} castShadow>
+        <boxGeometry args={[0.75, 1.1, 0.55]} />
+        <meshStandardMaterial color="#0284c7" roughness={0.4} />
+      </mesh>
+      <mesh position={[9.5, 1.25, -6.05]}>
+        <boxGeometry args={[0.75, 0.35, 0.08]} />
+        <meshStandardMaterial color="#facc15" />
       </mesh>
 
       {/* Papan Berdiri BUDAYA MUTU SHOLEHAH di Halaman Depan */}
