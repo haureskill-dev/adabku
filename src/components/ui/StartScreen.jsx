@@ -192,11 +192,12 @@ export default function StartScreen() {
     startGame(targetLvl)
   }
 
-  // 5 Level Simpel Sesuai Spesifikasi (Level 1 s.d. 5)
+  // 5 Level Simpel + Kampus Putri SMAIT Al Hanif Cilegon
   const SIMPLE_LEVELS = [
+    { id: 6, name: 'Kampus Putri: SMAIT Al Hanif', icon: '🏫', theme: 'Eksplorasi Gedung & Misi Adab (Tanpa Laser)' },
     { id: 1, name: 'Level 1: Masjid', icon: '🕌', theme: 'Adab Beribadah & Shalat' },
     { id: 2, name: 'Level 2: Rumah', icon: '🏡', theme: 'Adab Orang Tua & Keluarga' },
-    { id: 3, name: 'Level 3: Sekolah', icon: '🏫', theme: 'Adab Guru, Teman, & Belajar' },
+    { id: 3, name: 'Level 3: Sekolah', icon: '🎒', theme: 'Adab Guru, Teman, & Belajar' },
     { id: 4, name: 'Level 4: Hutan & Alam', icon: '🌿', theme: 'Kelestarian Lingkungan' },
     { id: 5, name: 'Level 5: Arena Laser', icon: '🎯', theme: 'Padamkan Perilaku Buruk' },
   ]

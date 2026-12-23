@@ -21,12 +21,49 @@ const DEFAULT_PITCH = 0 // Tepat sejajar lantai (tidak mendongak/dangak)
 const _lookTarget = new THREE.Vector3()
 const NO_INPUT = { forward: false, backward: false, left: false, right: false, jump: false, crouch: false }
 
+/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (bisa masuk ke 3 ruang kelas lantai 1 lewat pintu terbuka) */
+function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ) {
+  const nextX = THREE.MathUtils.clamp(rawNextX, -11.3, 19.2)
+  const nextZ = THREE.MathUtils.clamp(rawNextZ, -12.2, 19.0)
+
+  // Jika berada di luar atau di koridor depan kelas (z >= -6.1), bebas bergerak
+  if (nextZ >= -6.1) {
+    return [nextX, nextZ]
+  }
+
+  // Di dalam area gedung (z < -6.1): cek apakah melewati celah pintu terbuka
+  const inDoorA = nextX >= -8.1 && nextX <= -4.9
+  const inDoorB = nextX >= 0.9 && nextX <= 5.1
+  const inDoorC = nextX >= 11.4 && nextX <= 15.6
+
+  // Jika baru mau melewati garis dinding depan kelas (z = -6.5), hanya boleh lewat pintu
+  if (prevZ >= -6.1 && !(inDoorA || inDoorB || inDoorC)) {
+    return [nextX, -6.1]
+  }
+
+  // Jika sudah di dalam ruangan (z < -6.5), cegah menembus dinding sekat x = -2 dan x = 8
+  let finalX = nextX
+  if (prevX < -2.2 && finalX >= -2.2) finalX = -2.25
+  else if (prevX > -1.8 && finalX <= -1.8) finalX = -1.75
+  else if (prevX < 7.8 && finalX >= 7.8) finalX = 7.75
+  else if (prevX > 8.2 && finalX <= 8.2) finalX = 8.25
+
+  // Jika mencoba keluar dari ruangan menembus dinding depan di luar area pintu
+  let finalZ = nextZ
+  if (prevZ < -6.8 && finalZ >= -6.8 && !(inDoorA || inDoorB || inDoorC)) {
+    finalZ = -6.8
+  }
+
+  return [finalX, finalZ]
+}
+
 export default function FirstPersonPlayer({ shields = 0 }) {
   const [, getKeys] = useKeyboardControls()
   const { gl } = useThree()
   const canvasRef = useRef(null)
   const currentLevel = useGameStore((s) => s.currentLevel)
   const isLevel5 = currentLevel === 5
+  const isLevel6 = currentLevel === 6
 
   // Sudut pandang kamera (yaw & pitch)
   const look = useRef({
@@ -43,7 +80,7 @@ export default function FirstPersonPlayer({ shields = 0 }) {
   const sim = useRef({
     x: 0,
     y: 0,
-    z: isLevel5 ? 18 : 0,
+    z: isLevel5 ? 18 : isLevel6 ? 15 : 0,
     vy: 0,
     grounded: true,
     jumpHeld: false,
@@ -59,6 +96,11 @@ export default function FirstPersonPlayer({ shields = 0 }) {
       sim.current.z = 18
       player.x = 0
       player.z = 18
+    } else if (isLevel6) {
+      sim.current.x = 0
+      sim.current.z = 15
+      player.x = 0
+      player.z = 15
     } else {
       sim.current.x = 0
       sim.current.z = 0
@@ -251,7 +293,7 @@ export default function FirstPersonPlayer({ shields = 0 }) {
       }
       useGameStore.getState().setPointerLocked(false)
     }
-  }, [isLevel5, gl])
+  }, [isLevel5, isLevel6, gl])
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05)
@@ -323,6 +365,15 @@ export default function FirstPersonPlayer({ shields = 0 }) {
 
           s.x = nextX
           s.z = nextZ
+        } else if (isLevel6) {
+          const [cx, cz] = clampAlHanifPosition(
+            s.x,
+            s.z,
+            s.x + normX * speed * dt,
+            s.z + normZ * speed * dt,
+          )
+          s.x = cx
+          s.z = cz
         } else {
           // Level 1-4: Koridor Lurus Bersih (Clamped to corridor bounds)
           s.x = THREE.MathUtils.clamp(s.x + normX * speed * dt, BOUNDS.minX, BOUNDS.maxX)

@@ -95,6 +95,7 @@ export default function RecapScreen() {
     3: '🏡',
     4: '🌿',
     5: '🎯',
+    6: '🏫',
   }
 
   const getSuccessMessage = () => {
@@ -109,6 +110,8 @@ export default function RecapScreen() {
         return 'Masya Allah, kamu tiba di Hutan Asri dengan menjaga kelestarian alam!'
       case 5:
         return 'Mubarak! Sumber Laser Berhasil Dipadamkan!'
+      case 6:
+        return 'Masya Allah! Semua Misi Adab SMAIT Al Hanif Putri Selesai!'
       default:
         return 'Alhamdulillah, misi berhasil diselesaikan!'
     }
@@ -177,8 +180,14 @@ export default function RecapScreen() {
         <Stat icon="⚡" label="Laser Dihindari" value={s.dodged} />
         <Stat
           icon="📝"
-          label={currentLevel === 5 ? 'Butiran Selesai' : 'Kuis Benar'}
-          value={currentLevel === 5 ? `${s.collectedOrbs.length}/6` : `${s.quizCorrect}/${CHECKPOINTS.length}`}
+          label={currentLevel === 6 ? 'Misi Selesai' : currentLevel === 5 ? 'Butiran Selesai' : 'Kuis Benar'}
+          value={
+            currentLevel === 6
+              ? `${s.collectedMissions?.length ?? 0}/6`
+              : currentLevel === 5
+              ? `${s.collectedOrbs.length}/6`
+              : `${s.quizCorrect}/${CHECKPOINTS.length}`
+          }
         />
         <Stat icon="❤️" label="Nyawa Sisa" value={`${s.hearts}/${RULES.maxHearts}`} />
       </div>

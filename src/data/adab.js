@@ -210,7 +210,94 @@ export const LEVELS_CONFIG = {
     isArena: true,
     towerMaxHp: 8,
   },
+  6: {
+    id: 6,
+    name: 'Kampus Putri: SMAIT Al Hanif',
+    goal: 'Eksplorasi SMAIT Al Hanif Putri',
+    subtitle: 'Jelajahi Halaman & Gedung SMAIT Al Hanif Cilegon (Tanpa Laser, Multiplayer, Misi Adab)',
+    isCampus: true,
+    missionTotal: 6,
+  },
 }
+
+/**
+ * Misi Eksplorasi Kampus Putri SMAIT Al Hanif Cilegon (Level 6):
+ * - Bebas laser, mendukung multiplayer, pemain dapat masuk ke dalam gedung lantai 1.
+ */
+export const AL_HANIF_MISSIONS = [
+  {
+    id: 'alhanif-1',
+    title: 'Halaman & Budaya Mutu SHOLEHAH',
+    zone: 'Halaman Depan',
+    x: 0,
+    z: 9,
+    type: 'prinsip',
+    illustration: 'sekolah_salam_guru',
+    question: 'Saat tiba di gerbang SMAIT Al Hanif, kita dianjurkan mengucap salam kepada ustadzah/guru serta menjaga kebersihan halaman sekolah.',
+    answer: true,
+    explanation: 'Masya Allah! Senantiasa menyapa dengan salam dan menjaga kebersihan mencerminkan akhlak mulia siswi Al Hanif.',
+  },
+  {
+    id: 'alhanif-2',
+    title: 'Koridor Kanopi & Papan Misi',
+    zone: 'Koridor Lantai 1',
+    x: 0,
+    z: -2.2,
+    type: 'kasus',
+    illustration: 'sekolah_kebersihan',
+    question: 'Saat berjalan di koridor kelas menuju ruangan, bolehkah kita berlarian dan berteriak keras sehingga mengganggu kelas lain?',
+    answer: false,
+    explanation: 'Tidak boleh ya! Berjalanlah dengan tenang dan tertib di koridor agar suasana belajar tetap kondusif.',
+  },
+  {
+    id: 'alhanif-3',
+    title: 'Ruang Kelas A (Adab Menuntut Ilmu)',
+    zone: 'Dalam Ruang Kelas A',
+    x: -6.5,
+    z: -9,
+    type: 'prinsip',
+    illustration: 'sekolah_tertib_kelas',
+    question: 'Duduk rapi, berdoa sebelum belajar, dan menyimak penjelasan guru dengan penuh perhatian adalah adab utama penuntut ilmu.',
+    answer: true,
+    explanation: 'Benar! Memuliakan ilmu dan guru menjadi sebab Allah memudahkan pemahaman dan keberkahan ilmu.',
+  },
+  {
+    id: 'alhanif-4',
+    title: 'Ruang Kelas B (Ukhuwah & Jujur)',
+    zone: 'Dalam Ruang Kelas B',
+    x: 3,
+    z: -9,
+    type: 'kasus',
+    illustration: 'sekolah_sayang_teman',
+    question: 'Jika ada teman yang lupa membawa alat tulis di kelas, bolehkah kita meminjamkannya dengan wajah ramah dan ikhlas?',
+    answer: true,
+    explanation: 'Hebat! Saling tolong-menolong dalam kebaikan mempererat ukhuwah Islamiyah di sekolah.',
+  },
+  {
+    id: 'alhanif-5',
+    title: 'Ruang Tahfidz & Mushalla Putri',
+    zone: 'Dalam Ruang Tahfidz',
+    x: 13.5,
+    z: -9,
+    type: 'prinsip',
+    illustration: 'masjid_tenang',
+    question: 'Di dalam ruang tahfidz atau mushalla sekolah, kita menjaga ketenangan, menjaga wudhu, dan memuliakan mushaf Al-Qur\'an.',
+    answer: true,
+    explanation: 'Masya Allah! Sesuai budaya mutu SHOLEHAH: Senantiasa Berzikir, Hafal Qur\'an, dan Akhlak Mulia.',
+  },
+  {
+    id: 'alhanif-6',
+    title: 'Taman Sayap Kiri Yayasan Al Hanif',
+    zone: 'Taman Kampus Putri',
+    x: -8.5,
+    z: 4.5,
+    type: 'prinsip',
+    illustration: 'alam_rawat_tanaman',
+    question: 'Merawat tanaman pot di teras dan taman sekolah serta membuang sampah pada tempatnya adalah bagian dari menjaga amanah lingkungan.',
+    answer: true,
+    explanation: 'Tepat sekali! Lingkungan sekolah yang asri dan bersih membuat ibadah serta belajar terasa nyaman.',
+  },
+]
 
 /**
  * Bank Soal Khusus Level 5 Arena:

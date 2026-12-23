@@ -18,15 +18,20 @@ export default function QuizModal() {
   const closeQuiz = useGameStore((s) => s.closeQuiz)
   const answerLevel4Quiz = useGameStore((s) => s.answerLevel4Quiz)
   const closeLevel4Orb = useGameStore((s) => s.closeLevel4Orb)
+  const answerAlHanifMission = useGameStore((s) => s.answerAlHanifMission)
+  const closeAlHanifMission = useGameStore((s) => s.closeAlHanifMission)
 
   if (!activeQuiz) return null
   const { quiz, picked, correct } = activeQuiz
   const opts = QUIZ_OPTIONS[quiz.type] || QUIZ_OPTIONS.prinsip
   const answered = picked !== null
   const isLevel5 = currentLevel === 5
+  const isLevel6 = currentLevel === 6
 
   const handleAnswer = (val) => {
-    if (isLevel5) {
+    if (isLevel6) {
+      answerAlHanifMission(val)
+    } else if (isLevel5) {
       answerLevel4Quiz(val)
     } else {
       answerQuiz(val)
@@ -34,7 +39,9 @@ export default function QuizModal() {
   }
 
   const handleClose = () => {
-    if (isLevel5) {
+    if (isLevel6) {
+      closeAlHanifMission()
+    } else if (isLevel5) {
       closeLevel4Orb()
     } else {
       closeQuiz()
@@ -54,7 +61,7 @@ export default function QuizModal() {
             Adabku
           </span>
           <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-display text-[11px] font-black text-emerald-800">
-            {isLevel5 ? '✨ Soal Arena' : `Kuis ${checkpointIndex + 1}/${CHECKPOINTS.length}`}
+            {isLevel6 ? '🏫 Misi Al Hanif' : isLevel5 ? '✨ Soal Arena' : `Kuis ${checkpointIndex + 1}/${CHECKPOINTS.length}`}
           </span>
         </div>
         <span
@@ -135,7 +142,7 @@ export default function QuizModal() {
             onClick={handleClose}
             autoFocus
           >
-            {isLevel5 ? 'Kembali ke Arena ▶' : 'Lanjut Meluncur ▶'}
+            {isLevel6 ? 'Lanjut Eksplorasi Kampus ▶' : isLevel5 ? 'Kembali ke Arena ▶' : 'Lanjut Meluncur ▶'}
           </BigButton>
         </div>
       )}

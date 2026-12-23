@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { LEVELS_CONFIG, LEVEL_5_ORBS } from '../data/adab'
+import { AL_HANIF_MISSIONS, LEVELS_CONFIG, LEVEL_5_ORBS } from '../data/adab'
 import { RULES } from '../config/track'
 import { sound } from '../utils/audio'
 
@@ -54,11 +54,11 @@ const readUnlockedLevels = () => {
   try {
     const data = JSON.parse(localStorage.getItem(UNLOCKED_LEVELS_KEY))
     if (Array.isArray(data) && data.includes(1)) {
-      return [...new Set(data)].sort((a, b) => a - b)
+      return [...new Set([...data, 6])].sort((a, b) => a - b)
     }
-    return [1]
+    return [1, 6]
   } catch {
-    return [1]
+    return [1, 6]
   }
 }
 
@@ -107,6 +107,10 @@ const runState = (level = 1) => ({
   activeOrb: null,
   activePuzzle: null,
   waterHits: 0,
+
+  // Level 6 Kampus SMAIT Al Hanif Putri (Eksplorasi Bebas Laser)
+  collectedMissions: [],
+  activeMission: null,
 })
 
 export const useGameStore = create((set, get) => ({
@@ -200,8 +204,8 @@ export const useGameStore = create((set, get) => ({
   },
 
   selectLevel: (level) => {
-    const validLevel = Math.max(1, Math.min(5, level))
-    const unlocked = get().unlockedLevels || [1]
+    const validLevel = Math.max(1, Math.min(6, level))
+    const unlocked = get().unlockedLevels || [1, 6]
     // Hanya bisa dipilih jika level sudah terbuka
     if (!unlocked.includes(validLevel)) return
 
@@ -373,6 +377,73 @@ export const useGameStore = create((set, get) => ({
   },
 
   closeLevel4Orb: () => get().closeLevel5Orb(),
+
+  /* ---------- Level 6: Eksplorasi Kampus SMAIT Al Hanif Putri ---------- */
+  openAlHanifMission: (missionId) => {
+    const s = get()
+    if (s.phase !== 'playing' || s.collectedMissions.includes(missionId)) return
+    const mission = AL_HANIF_MISSIONS.find((m) => m.id === missionId)
+    if (!mission) return
+
+    if (typeof document !== 'undefined' && document.pointerLockElement) {
+      document.exitPointerLock?.()
+    }
+
+    set({
+      phase: 'quiz',
+      isPointerLocked: false,
+      activeMission: mission,
+      activeQuiz: {
+        quiz: {
+          question: mission.question,
+          answer: mission.answer,
+          explanation: mission.explanation,
+          type: mission.type,
+          illustration: mission.illustration || 'default',
+        },
+        picked: null,
+        correct: false,
+      },
+    })
+  },
+
+  answerAlHanifMission: (value) => {
+    const s = get()
+    if (!s.activeQuiz || s.activeQuiz.picked !== null) return
+    const correct = value === s.activeQuiz.quiz.answer
+
+    if (correct) {
+      sound.playCorrect()
+    } else {
+      sound.playWrong()
+    }
+
+    const missionId = s.activeMission?.id
+    const nextCollected =
+      missionId && !s.collectedMissions.includes(missionId)
+        ? [...s.collectedMissions, missionId]
+        : s.collectedMissions
+
+    set({
+      activeQuiz: { ...s.activeQuiz, picked: value, correct },
+      score: s.score + (correct ? RULES.pointsQuiz : 50),
+      quizCorrect: s.quizCorrect + (correct ? 1 : 0),
+      shields: correct ? Math.min(RULES.maxShields, s.shields + 1) : s.shields,
+      collectedMissions: nextCollected,
+      progress: nextCollected.length / AL_HANIF_MISSIONS.length,
+    })
+  },
+
+  closeAlHanifMission: () => {
+    const s = get()
+    const allDone = s.collectedMissions.length >= AL_HANIF_MISSIONS.length
+    set({ phase: 'playing', activeQuiz: null, activeMission: null })
+    if (allDone) {
+      setTimeout(() => {
+        get().finish('selesai')
+      }, 350)
+    }
+  },
 
   solvePuzzleAssembly: () => {
     sound.playCorrect()

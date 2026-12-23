@@ -64,6 +64,28 @@ function TowerHpBar() {
   )
 }
 
+/** Bilah progres misi eksplorasi Kampus SMAIT Al Hanif Putri (Level 6) */
+function MissionProgressBar() {
+  const collected = useGameStore((s) => s.collectedMissions?.length ?? 0)
+  const total = 6
+  const pct = Math.min(100, (collected / total) * 100)
+
+  return (
+    <div className="mt-2">
+      <div className="flex items-center justify-between text-xs font-bold text-ink-soft mb-1">
+        <span>🏫 Misi Adab Al Hanif</span>
+        <span className="text-emerald-700 font-extrabold">{collected} / {total} Selesai</span>
+      </div>
+      <div className="h-3 w-full rounded-full bg-emerald-100 overflow-hidden border border-emerald-200">
+        <div
+          className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  )
+}
+
 function Key({ action, label, wide = false }) {
   const pressed = useKeyboardControls((state) => (action ? state[action] : false))
   return (
@@ -147,6 +169,7 @@ export default function HUD() {
 
   const levelInfo = LEVELS_CONFIG[currentLevel] || LEVELS_CONFIG[1]
   const isLevel5 = currentLevel === 5
+  const isLevel6 = currentLevel === 6
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20 p-2.5 sm:p-4">
@@ -161,7 +184,7 @@ export default function HUD() {
                   Adabku
                 </h1>
                 <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-700">
-                  Lv. {currentLevel}
+                  {isLevel6 ? 'Al Hanif' : `Lv. ${currentLevel}`}
                 </span>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
                   {playerName}
@@ -173,7 +196,7 @@ export default function HUD() {
             </div>
           </div>
 
-          {isLevel5 ? <TowerHpBar /> : <ProgressBar />}
+          {isLevel6 ? <MissionProgressBar /> : isLevel5 ? <TowerHpBar /> : <ProgressBar />}
         </header>
 
         {/* Statistik Permainan */}

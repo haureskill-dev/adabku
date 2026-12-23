@@ -6,6 +6,7 @@ import { player } from '../../game/playerState'
 import { useGameStore } from '../../store/gameStore'
 import Arena from './Arena'
 import LaserTowerArena from './LaserTowerArena'
+import AlHanifPutriCampus from './AlHanifPutriCampus'
 import FirstPersonPlayer from './FirstPersonPlayer'
 import GameDirector from './GameDirector'
 import LaserBoltObstacle from './LaserBoltObstacle'
@@ -80,14 +81,20 @@ function SafeFallbackScene() {
 /** Isi dunia 3D — di-remount setiap kali level / mode dimulai ulang. */
 function World({ shields, checkpointIndex, laserReset, currentLevel, gameMode, playerName }) {
   const isLevel5 = currentLevel === 5
+  const isLevel6 = currentLevel === 6
   const isMultiplayer = gameMode === 'multiplayer'
 
   return (
     <CanvasErrorBoundary fallback={<SafeFallbackScene />}>
       <ResponsiveCameraFov />
 
-      {/* Jika Level 5: Tampilkan Open Area Arena dengan Menara Laser di tengah */}
-      {isLevel5 ? (
+      {/* Level 6: Eksplorasi Kampus Putri SMAIT Al Hanif Cilegon (Tanpa Laser, Multiplayer) */}
+      {isLevel6 ? (
+        <>
+          <AlHanifPutriCampus />
+          {isMultiplayer && <RealtimePlayers />}
+        </>
+      ) : isLevel5 ? (
         <>
           <LaserTowerArena />
           {isMultiplayer && <RealtimePlayers />}
