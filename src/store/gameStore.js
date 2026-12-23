@@ -218,6 +218,21 @@ export const useGameStore = create((set, get) => ({
     sound.startBGM()
   },
 
+  returnToMenu: (step = 4) => {
+    if (typeof document !== 'undefined' && document.pointerLockElement) {
+      document.exitPointerLock?.()
+    }
+    set({
+      phase: 'start',
+      onboardingStep: step,
+      isPointerLocked: false,
+      activeQuiz: null,
+      activeOrb: null,
+      activePuzzle: null,
+      activeMission: null,
+    })
+  },
+
   toggleSound: () => {
     const isMuted = sound.toggleMute()
     set({ isMuted })

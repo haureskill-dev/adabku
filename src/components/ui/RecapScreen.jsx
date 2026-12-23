@@ -293,7 +293,16 @@ export default function RecapScreen() {
           onClick={() => s.startGame(currentLevel)}
           autoFocus={!hasNextLevel}
         >
-          ↺ {success && !hasNextLevel ? 'Mainkan Ulang Dari Awal' : 'Ulangi Level Ini'}
+          ↺ {success && !hasNextLevel ? 'Mainkan Ulang Level Ini' : 'Ulangi Level Ini'}
+        </BigButton>
+
+        <BigButton
+          id="back-to-menu-button"
+          variant="white"
+          className="w-full text-sm sm:text-base border-2 border-slate-200"
+          onClick={() => s.returnToMenu(4)}
+        >
+          🏠 Kembali ke Menu Pilih Tema / Level
         </BigButton>
       </div>
     </Overlay>
