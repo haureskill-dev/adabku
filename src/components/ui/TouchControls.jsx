@@ -133,9 +133,13 @@ export default function TouchControls() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const waterAmmo = useGameStore((s) => s.waterAmmo)
   const shootWater = useGameStore((s) => s.shootWater)
+  const nearMoto = useGameStore((s) => s.nearMoto)
+  const isRidingMoto = useGameStore((s) => s.isRidingMoto)
+  const toggleRideMoto = useGameStore((s) => s.toggleRideMoto)
   const [isMobile, setIsMobile] = useState(false)
 
   const isLevel5 = currentLevel === 5
+  const isLevel6 = currentLevel === 6
 
   useEffect(() => {
     const check = () => {
@@ -174,6 +178,17 @@ export default function TouchControls() {
             ariaLabel="Tembak pistol air"
             onClick={shootWater}
             className="h-14 w-32 sm:w-36 bg-cyan-600 shadow-cyan-800/50 border-cyan-200"
+          />
+        )}
+
+        {/* Tombol Naik / Turun Motor Siswi Khusus Level 6 */}
+        {isLevel6 && (nearMoto || isRidingMoto) && (
+          <ActionButton
+            onClick={toggleRideMoto}
+            label={isRidingMoto ? '🛑 TURUN' : '🏍️ NAIK'}
+            subLabel="Motor Siswi"
+            ariaLabel="Naik atau turun motor"
+            className="h-13 w-32 sm:w-36 bg-orange-500 shadow-orange-700/50 border-orange-200"
           />
         )}
 

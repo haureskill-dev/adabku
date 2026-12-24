@@ -21,72 +21,104 @@ const DEFAULT_PITCH = 0 // Tepat sejajar lantai (tidak mendongak/dangak)
 const _lookTarget = new THREE.Vector3()
 const NO_INPUT = { forward: false, backward: false, left: false, right: false, jump: false, crouch: false }
 
-/** Menghitung ketinggian lantai / anak tangga di Kampus Putri SMAIT Al Hanif (Lt 1 -> Lt 2 -> Lt 3 -> Rooftop) */
+/** Menghitung ketinggian lantai / anak tangga di Kampus Putri SMAIT Al Hanif (Lt 1 <-> Lt 2 <-> Lt 3 <-> Rooftop) */
 function getAlHanifFloorHeight(x, z, currentY) {
-  // Jika sudah di Rooftop (y >= 10.5)
-  if (currentY >= 10.5 && x >= -11.5 && x <= 19.5 && z >= -12.7 && z <= -3.9) {
-    return 11.55
-  }
-
-  // Tangga Pojokan Kiri (x: -11.3 .. -8.2)
+  // 1. Cek Zona Tangga TERLEBIH DAHULU agar bisa naik DAN turun dari Rooftop / Lt 3 / Lt 2
+  // Tangga Pojokan Kiri (x: -11.35 .. -8.15)
   if (x >= -11.35 && x <= -8.15) {
     const tLeft = THREE.MathUtils.clamp((-8.2 - x) / 3.0, 0, 1) // 0 di -8.2, 1 di -11.2
     const tRight = 1 - tLeft // 0 di -11.2, 1 di -8.2
-    if (z >= -5.15 && z <= -4.05 && currentY < 4.3) {
-      return tLeft * 3.6 // Lt 1 -> Lt 2
+    if (z >= -5.15 && z <= -4.05 && currentY < 4.5) {
+      return tLeft * 3.6 // Lt 1 <-> Lt 2
     }
-    if (z >= -6.15 && z < -5.15 && currentY >= 2.6 && currentY < 7.9) {
-      return 3.6 + tRight * 3.6 // Lt 2 -> Lt 3
+    if (z >= -6.15 && z < -5.15 && currentY >= 2.4 && currentY < 8.1) {
+      return 3.6 + tRight * 3.6 // Lt 2 <-> Lt 3
     }
-    if (z >= -7.25 && z < -6.15 && currentY >= 6.2) {
-      return 7.2 + tLeft * 4.35 // Lt 3 -> Rooftop (11.55)
+    if (z >= -7.25 && z < -6.15 && currentY >= 6.0) {
+      return 7.2 + tLeft * 4.35 // Lt 3 <-> Rooftop (11.55)
     }
   }
 
-  // Tangga Pojokan Kanan (x: 16.2 .. 19.3)
+  // Tangga Pojokan Kanan (x: 16.15 .. 19.35)
   if (x >= 16.15 && x <= 19.35) {
     const tRight = THREE.MathUtils.clamp((x - 16.2) / 3.0, 0, 1) // 0 di 16.2, 1 di 19.2
     const tLeft = 1 - tRight // 0 di 19.2, 1 di 16.2
-    if (z >= -5.15 && z <= -4.05 && currentY < 4.3) {
-      return tRight * 3.6 // Lt 1 -> Lt 2
+    if (z >= -5.15 && z <= -4.05 && currentY < 4.5) {
+      return tRight * 3.6 // Lt 1 <-> Lt 2
     }
-    if (z >= -6.15 && z < -5.15 && currentY >= 2.6 && currentY < 7.9) {
-      return 3.6 + tLeft * 3.6 // Lt 2 -> Lt 3
+    if (z >= -6.15 && z < -5.15 && currentY >= 2.4 && currentY < 8.1) {
+      return 3.6 + tLeft * 3.6 // Lt 2 <-> Lt 3
     }
-    if (z >= -7.25 && z < -6.15 && currentY >= 6.2) {
-      return 7.2 + tRight * 4.35 // Lt 3 -> Rooftop (11.55)
+    if (z >= -7.25 && z < -6.15 && currentY >= 6.0) {
+      return 7.2 + tRight * 4.35 // Lt 3 <-> Rooftop (11.55)
     }
   }
 
-  // Balkon Lantai 3
-  if (currentY >= 6.2 && x >= -11.4 && x <= 19.3 && z >= -6.35 && z <= -3.95) {
+  // 2. Pelat Datar Rooftop (y = 11.55)
+  if (currentY >= 10.2 && x >= -11.5 && x <= 19.5 && z >= -12.7 && z <= -3.9) {
+    return 11.55
+  }
+
+  // 3. Pelat Datar Lantai 3 (Balkon z: -6.35 .. -3.95)
+  if (currentY >= 6.0 && x >= -11.4 && x <= 19.3 && z >= -6.35 && z <= -3.95) {
     return 7.2
   }
-  // Balkon Lantai 2
-  if (currentY >= 2.6 && x >= -11.4 && x <= 19.3 && z >= -6.35 && z <= -3.95) {
+
+  // 4. Pelat Datar Lantai 2 (Balkon + Ruang Kelas Lantai 2 terbuka z: -12.4 .. -3.95)
+  if (currentY >= 2.4 && x >= -11.4 && x <= 19.3 && z >= -12.4 && z <= -3.95) {
     return 3.6
   }
 
   return 0
 }
 
-/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (Lt 1, Lt 2, Lt 3, Rooftop, Saung samping & Asrama belakang) */
+/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (Lt 1, Lt 2 kelas terbuka, Lt 3, Rooftop, Saung & Asrama) */
 function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
-  // Jika di Rooftop (y >= 10.5): bebas jalan di seluruh atap gedung SMA
-  if (currentY >= 10.5) {
+  // Jika di Rooftop (y >= 10.2): bebas jalan di seluruh atap gedung SMA + turun ke celah tangga
+  if (currentY >= 10.2) {
     return [
       THREE.MathUtils.clamp(rawNextX, -11.3, 19.3),
       THREE.MathUtils.clamp(rawNextZ, -12.5, -4.1),
     ]
   }
 
-  // Jika di Balkon Lantai 2 atau Lantai 3 (y >= 2.6): sepanjang koridor balkon & area tangga
-  if (currentY >= 2.6) {
-    const minZ = currentY >= 6.2 ? -7.2 : -6.2
+  // Jika di Lantai 3 (y >= 6.0): sepanjang koridor balkon & area tangga Lt3->Rooftop
+  if (currentY >= 6.0) {
     return [
       THREE.MathUtils.clamp(rawNextX, -11.3, 19.3),
-      THREE.MathUtils.clamp(rawNextZ, minZ, -4.05),
+      THREE.MathUtils.clamp(rawNextZ, -7.2, -4.05),
     ]
+  }
+
+  // Jika di Lantai 2 (y >= 2.4): koridor balkon + 3 ruang kelas terbuka melalui pintu
+  if (currentY >= 2.4) {
+    const nextX = THREE.MathUtils.clamp(rawNextX, -11.3, 19.3)
+    const nextZ = THREE.MathUtils.clamp(rawNextZ, -12.3, -4.05)
+
+    if (nextZ >= -6.1) {
+      return [nextX, nextZ]
+    }
+
+    const inDoorA = nextX >= -5.9 && nextX <= -4.7
+    const inDoorB = nextX >= 3.8 && nextX <= 5.0
+    const inDoorC = nextX >= 14.1 && nextX <= 15.3
+
+    if (prevZ >= -6.1 && !(inDoorA || inDoorB || inDoorC)) {
+      return [nextX, -6.1]
+    }
+
+    let finalX = nextX
+    if (prevX < -2.2 && finalX >= -2.2) finalX = -2.25
+    else if (prevX > -1.8 && finalX <= -1.8) finalX = -1.75
+    else if (prevX < 7.8 && finalX >= 7.8) finalX = 7.75
+    else if (prevX > 8.2 && finalX <= 8.2) finalX = 8.25
+
+    let finalZ = nextZ
+    if (prevZ < -6.8 && finalZ >= -6.8 && !(inDoorA || inDoorB || inDoorC)) {
+      finalZ = -6.8
+    }
+
+    return [finalX, finalZ]
   }
 
   const nextX = THREE.MathUtils.clamp(rawNextX, -17.5, 28.5)
@@ -333,10 +365,12 @@ export default function FirstPersonPlayer({ shields = 0 }) {
       useGameStore.getState().setPointerLocked(isLocked)
     }
 
-    // Tombol 'F' keyboard untuk menembak air di Level 5
+    // Tombol 'F' untuk menembak air di Level 5, tombol 'E' untuk naik/turun motor di Level 6
     const onKeyDown = (e) => {
       if ((e.key === 'f' || e.key === 'F') && isLevel5) {
         useGameStore.getState().shootWater()
+      } else if ((e.key === 'e' || e.key === 'E') && isLevel6) {
+        useGameStore.getState().toggleRideMoto()
       }
     }
 
@@ -405,7 +439,12 @@ export default function FirstPersonPlayer({ shields = 0 }) {
     /* ---------- Gerak horizontal 360° SELALU searah pandangan kamera ---------- */
     const len = Math.hypot(dx, dz)
     const moving = len > 0.02
-    const speed = crouch && s.grounded ? PLAYER.crouchSpeed : PLAYER.walkSpeed
+    const isRidingMoto = isLevel6 && store.isRidingMoto
+    const speed = isRidingMoto
+      ? PLAYER.walkSpeed * 1.85
+      : crouch && s.grounded
+      ? PLAYER.crouchSpeed
+      : PLAYER.walkSpeed
 
     if (moving) {
       // Vektor pandangan kamera 360° (Forward & Right)
@@ -457,6 +496,11 @@ export default function FirstPersonPlayer({ shields = 0 }) {
           )
           s.x = cx
           s.z = cz
+
+          // Otomatis turun motor jika masuk ke dalam gedung/ruangan atau naik tangga
+          if (store.isRidingMoto && (s.y > 0.2 || (s.z < -6.0 && s.z >= -13.0 && s.x <= 20.0))) {
+            store.setRidingMoto(false)
+          }
         } else {
           // Level 1-4: Koridor Lurus Bersih (Clamped to corridor bounds)
           s.x = THREE.MathUtils.clamp(s.x + normX * speed * dt, BOUNDS.minX, BOUNDS.maxX)

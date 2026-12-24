@@ -111,6 +111,8 @@ const runState = (level = 1) => ({
   // Level 6 Kampus SMAIT Al Hanif Putri (Eksplorasi Bebas Laser)
   collectedMissions: [],
   activeMission: null,
+  isRidingMoto: false,
+  nearMoto: false,
 })
 
 export const useGameStore = create((set, get) => ({
@@ -558,4 +560,12 @@ export const useGameStore = create((set, get) => ({
   clearToast: (id) => set((s) => (s.toast?.id === id ? { toast: null } : {})),
   setTouch: (action, value) => set((s) => ({ touch: { ...s.touch, [action]: value } })),
   setJoystick: (x, y, active) => set({ joystick: { x, y, active } }),
+  setNearMoto: (nearMoto) => set((s) => (s.nearMoto === nearMoto ? {} : { nearMoto })),
+  setRidingMoto: (isRidingMoto) => set((s) => (s.isRidingMoto === isRidingMoto ? {} : { isRidingMoto })),
+  toggleRideMoto: () =>
+    set((s) => {
+      if (s.currentLevel !== 6 || s.phase !== 'playing') return {}
+      if (!s.isRidingMoto && !s.nearMoto) return {}
+      return { isRidingMoto: !s.isRidingMoto }
+    }),
 }))

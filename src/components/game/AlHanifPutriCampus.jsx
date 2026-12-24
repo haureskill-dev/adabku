@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+﻿import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
@@ -77,7 +77,7 @@ function createSholihahBoardTexture() {
   ctx.fillStyle = '#1e3a8a'
   ctx.font = 'bold 26px sans-serif'
   ctx.textAlign = 'center'
-  ctx.fillText('BUDAYA MUTU • SHOLIHAH', 256, 48)
+  ctx.fillText('BUDAYA MUTU â€¢ SHOLIHAH', 256, 48)
   ctx.fillStyle = '#0f172a'
   ctx.font = 'bold 30px sans-serif'
   ctx.fillText('SMAIT PUTRI AL HANIF', 256, 86)
@@ -103,7 +103,7 @@ function createSholihahBoardTexture() {
     ctx.fillStyle = '#ffffff'
     ctx.font = 'bold 28px sans-serif'
     ctx.textAlign = 'left'
-    ctx.fillText(`${letter}  •  ${label}`, 48, y + 33)
+    ctx.fillText(`${letter}  â€¢  ${label}`, 48, y + 33)
   })
 
   const tex = new THREE.CanvasTexture(canvas)
@@ -133,7 +133,7 @@ function MissionBadge3D({ title, zone }) {
     ctx.fillStyle = '#34d399'
     ctx.font = 'bold 20px sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText(`📍 ${zone}`, 240, 44)
+    ctx.fillText(`ðŸ“ ${zone}`, 240, 44)
 
     ctx.fillStyle = '#ffffff'
     ctx.font = 'bold 24px sans-serif'
@@ -154,10 +154,15 @@ function MissionBadge3D({ title, zone }) {
   )
 }
 
-/** Unit Outdoor AC & Tanaman Pot di Balkon */
+/** Unit Outdoor AC di Atas Kanopi Kecil / Lis Balkon */
 function BalconyAC({ position }) {
   return (
     <group position={position}>
+      {/* Dudukan Kanopi Kecil / Bracket AC */}
+      <mesh position={[0, -0.28, -0.05]}>
+        <boxGeometry args={[0.92, 0.08, 0.5]} />
+        <meshStandardMaterial color={PALETTE.terracotta} roughness={0.6} />
+      </mesh>
       <mesh castShadow>
         <boxGeometry args={[0.75, 0.52, 0.34]} />
         <meshStandardMaterial color="#f1f5f9" roughness={0.4} />
@@ -329,7 +334,7 @@ function RedDigitalClock({ position = [3.5, 3.3, -3.72] }) {
       ctx.fillText(`${hh}${sep}${mm}${sep}${ss}`, canvas.width / 2, 74)
       ctx.font = 'bold 20px monospace'
       ctx.fillStyle = '#fca5a5'
-      ctx.fillText('WIB • SMAIT PUTRI AL HANIF CILEGON', canvas.width / 2, 132)
+      ctx.fillText('WIB â€¢ SMAIT PUTRI AL HANIF CILEGON', canvas.width / 2, 132)
     }
 
     tex.needsUpdate = true
@@ -553,10 +558,10 @@ function AsramaBuilding({ position = [4, 0, -28] }) {
   )
 }
 
-/** Perabot Dalam Ruangan Asli SMAIT Putri Al Hanif (Perpustakaan Bookflix, Kantin, Tempat Wudhu & Wastafel) */
-function ClassroomInterior({ centerX, zCenter, roomType = 'library' }) {
+/** Perabot Dalam Ruangan Asli SMAIT Putri Al Hanif (Perpustakaan Bookflix, Kantin, Tempat Wudhu, Ruang Kelas Lt 2) */
+function ClassroomInterior({ centerX, y = 0, zCenter, roomType = 'library' }) {
   return (
-    <group position={[centerX, 0, zCenter]}>
+    <group position={[centerX, y, zCenter]}>
       {/* Lantai Keramik */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0]} receiveShadow>
         <planeGeometry args={[9.2, 5.8]} />
@@ -662,6 +667,29 @@ function ClassroomInterior({ centerX, zCenter, roomType = 'library' }) {
           </mesh>
         </>
       )}
+      {roomType === 'classroom' && (
+        /* RUANG KELAS LANTAI 2: Papan Tulis Hijau, Meja & Kursi Siswi */
+        <>
+          <mesh position={[0, 1.75, -2.65]}>
+            <boxGeometry args={[3.8, 1.4, 0.08]} />
+            <meshStandardMaterial color="#14532d" roughness={0.6} />
+          </mesh>
+          {[-1.8, 1.6].map((dx) =>
+            [-0.5, 1.1].map((dz) => (
+              <group key={`${dx}-${dz}`} position={[dx, 0, dz]}>
+                <mesh position={[0, 0.72, 0]} castShadow>
+                  <boxGeometry args={[1.2, 0.08, 0.65]} />
+                  <meshStandardMaterial color="#d97706" roughness={0.6} />
+                </mesh>
+                <mesh position={[0, 0.44, 0.55]} castShadow>
+                  <boxGeometry args={[0.55, 0.07, 0.45]} />
+                  <meshStandardMaterial color="#b45309" />
+                </mesh>
+              </group>
+            )),
+          )}
+        </>
+      )}
     </group>
   )
 }
@@ -745,7 +773,16 @@ export default function AlHanifPutriCampus() {
       store.setClock(elapsedRef.current, store.collectedMissions.length / AL_HANIF_MISSIONS.length)
     }
 
-    // Animasi rotasi orb misi & deteksi pemain mendekat
+    // Deteksi jarak ke Parkir Motor Siswa untuk naik/turun kendaraan
+    const nearMoto =
+      (player?.y ?? 0) < 0.4 &&
+      (player?.x ?? 0) >= 9.2 &&
+      (player?.x ?? 0) <= 19.8 &&
+      (player?.z ?? 0) >= -21.8 &&
+      (player?.z ?? 0) <= -15.2
+    store.setNearMoto(nearMoto)
+
+    // Animasi rotasi orb misi & deteksi pemain mendekat (cek ketinggian Y agar misi Lt 1 tidak tembus ke Rooftop/Lt 2!)
     const t = state.clock.elapsedTime
     for (const mission of AL_HANIF_MISSIONS) {
       if (store.collectedMissions.includes(mission.id)) continue
@@ -757,7 +794,8 @@ export default function AlHanifPutriCampus() {
       }
 
       const dist = Math.hypot((player?.x ?? 0) - mission.x, (player?.z ?? 0) - mission.z)
-      if (dist < 2.1) {
+      const verticalDist = Math.abs((player?.y ?? 0) - (mission.y ?? 0))
+      if (dist < 2.1 && verticalDist < 1.8) {
         store.openAlHanifMission(mission.id)
         break
       }
@@ -819,7 +857,7 @@ export default function AlHanifPutriCampus() {
           <meshStandardMaterial color={PALETTE.peach} />
         </mesh>
 
-        {/* Dinding Depan Kelas Lantai 1 (z = -6.5) RAPAT TANPA BOLONG — Pintu tepat di x = -5.3, 4.4, 14.7 (lebar 1.2m) */}
+        {/* Dinding Depan Kelas Lantai 1 (z = -6.5) RAPAT TANPA BOLONG â€” Pintu tepat di x = -5.3, 4.4, 14.7 (lebar 1.2m) */}
         {[
           [-8.95, 6.1],
           [-0.45, 8.5],
@@ -847,25 +885,63 @@ export default function AlHanifPutriCampus() {
         <BalconyRailing length={32} position={[4, 11.55, -3.9]} />
         <BalconyRailing length={32} position={[4, 11.55, -12.7]} />
 
-        {/* Dinding Depan Kelas Lantai 2 & 3 (z = -6.5) */}
-        <mesh position={[4, 7.2, -6.5]} castShadow receiveShadow>
-          <boxGeometry args={[31.8, 7.2, 0.28]} />
+        {/* Dinding Depan Kelas Lantai 2 (y: 3.6..7.2) TERBUKA DI 3 PINTU AGAR BISA DIMASUKI */}
+        {[
+          [-8.95, 6.1],
+          [-0.45, 8.5],
+          [9.55, 9.1],
+          [17.65, 4.7],
+        ].map(([wx, wLen], i) => (
+          <mesh key={`f2-${i}`} position={[wx, 5.4, -6.5]} castShadow receiveShadow>
+            <boxGeometry args={[wLen, 3.6, 0.28]} />
+            <meshStandardMaterial color={PALETTE.peach} roughness={0.7} />
+          </mesh>
+        ))}
+        {[-5.3, 4.4, 14.7].map((dx) => (
+          <mesh key={`f2d-${dx}`} position={[dx, 6.55, -6.5]} castShadow>
+            <boxGeometry args={[1.3, 1.3, 0.28]} />
+            <meshStandardMaterial color={PALETTE.peach} roughness={0.7} />
+          </mesh>
+        ))}
+
+        {/* Dinding Depan Kelas Lantai 3 (y: 7.2..10.8) */}
+        <mesh position={[4, 9.0, -6.5]} castShadow receiveShadow>
+          <boxGeometry args={[31.8, 3.6, 0.28]} />
           <meshStandardMaterial color={PALETTE.peach} roughness={0.7} />
         </mesh>
 
-        {/* Fasad Jendela & Pintu per Lantai (3 Bay) */}
+        {/* Jendela Besar Area Tangga di Dinding Belakang (Lt 1, Lt 2, Lt 3) */}
+        {[-9.7, 17.7].map((jx) =>
+          [1.9, 5.5, 9.1].map((jy) => (
+            <group key={`swin-${jx}-${jy}`} position={[jx, jy, -12.56]}>
+              <mesh>
+                <boxGeometry args={[2.2, 1.5, 0.14]} />
+                <meshStandardMaterial color={PALETTE.white} />
+              </mesh>
+              <mesh position={[0, 0, 0.03]}>
+                <boxGeometry args={[1.95, 1.25, 0.16]} />
+                <meshStandardMaterial color="#bae6fd" roughness={0.15} metalness={0.2} />
+              </mesh>
+            </group>
+          )),
+        )}
+
+        {/* Fasad Jendela & Pintu per Lantai (Lantai 1 & 2 Pintu Terbuka) */}
         {[-6.5, 3.2, 13.5].map((bx) => (
           <group key={bx}>
             <ClassroomFacadeBay x={bx} y={0} z={-6.36} openDoor={true} />
-            <ClassroomFacadeBay x={bx} y={3.6} z={-6.36} />
+            <ClassroomFacadeBay x={bx} y={3.6} z={-6.36} openDoor={true} />
             <ClassroomFacadeBay x={bx} y={7.2} z={-6.36} />
           </group>
         ))}
 
-        {/* Interior 3 Ruangan Asli Lantai 1 yang Bisa Dimasuki */}
-        <ClassroomInterior centerX={-6.8} zCenter={-9.6} roomType="library" />
-        <ClassroomInterior centerX={3.0} zCenter={-9.6} roomType="canteen" />
-        <ClassroomInterior centerX={13.8} zCenter={-9.6} roomType="wudhu" />
+        {/* Interior 3 Ruangan Asli Lantai 1 & 3 Ruang Kelas Lantai 2 (Semua Bisa Dimasuki) */}
+        <ClassroomInterior centerX={-6.8} y={0} zCenter={-9.6} roomType="library" />
+        <ClassroomInterior centerX={3.0} y={0} zCenter={-9.6} roomType="canteen" />
+        <ClassroomInterior centerX={13.8} y={0} zCenter={-9.6} roomType="wudhu" />
+        <ClassroomInterior centerX={-6.8} y={3.6} zCenter={-9.6} roomType="classroom" />
+        <ClassroomInterior centerX={3.0} y={3.6} zCenter={-9.6} roomType="classroom" />
+        <ClassroomInterior centerX={13.8} y={3.6} zCenter={-9.6} roomType="classroom" />
 
         {/* Balkon Lantai 2 & Lantai 3 (z = -4.0 s/d -6.5) + Lis Terakota + Pagar Hitam */}
         {[3.6, 7.2].map((floorY, fIdx) => (
@@ -883,9 +959,9 @@ export default function AlHanifPutriCampus() {
             {/* Pagar Besi Hitam Memanjang */}
             <BalconyRailing length={31.2} position={[4, 0.22, -3.9]} />
 
-            {/* Unit AC & Tanaman Pot di Balkon */}
+            {/* Unit AC di Kanopi Kecil Tepi Balkon & Tanaman Pot */}
             {[-9.2, -3.8, 0.8, 6.2, 11.2, 16.5].map((ax) => (
-              <BalconyAC key={ax} position={[ax, 2.45, -6.18]} />
+              <BalconyAC key={ax} position={[ax, 0.42, -3.55]} />
             ))}
             {[-8.0, -4.5, 1.5, 5.5, 11.8, 17.2].map((px) => (
               <PottedPlant key={px} position={[px, 0.2, -4.25]} scale={0.85} />

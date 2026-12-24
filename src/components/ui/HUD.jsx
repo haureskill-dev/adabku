@@ -164,6 +164,9 @@ export default function HUD() {
   const waterAmmo = useGameStore((s) => s.waterAmmo)
   const elapsed = useGameStore((s) => s.elapsed)
   const isMuted = useGameStore((s) => s.isMuted)
+  const nearMoto = useGameStore((s) => s.nearMoto)
+  const isRidingMoto = useGameStore((s) => s.isRidingMoto)
+  const toggleRideMoto = useGameStore((s) => s.toggleRideMoto)
   const togglePause = useGameStore((s) => s.togglePause)
   const toggleSound = useGameStore((s) => s.toggleSound)
 
@@ -235,6 +238,17 @@ export default function HUD() {
               <span>🏃</span>
               <span className="text-xs sm:text-sm font-bold">Single Player</span>
             </Chip>
+          )}
+
+          {isLevel6 && (nearMoto || isRidingMoto) && (
+            <button
+              type="button"
+              onClick={toggleRideMoto}
+              className="flex items-center gap-1.5 rounded-2xl border-2 border-amber-400 bg-amber-50 px-3 py-1.5 font-display text-xs sm:text-sm font-extrabold text-amber-900 shadow-md hover:bg-amber-100 active:scale-95 transition-all"
+            >
+              <span>🏍️</span>
+              <span>{isRidingMoto ? 'Turun Motor (E)' : 'Naik Motor (E)'}</span>
+            </button>
           )}
 
           {isLevel5 && (
