@@ -227,7 +227,7 @@ export const LEVELS_CONFIG = {
 export const AL_HANIF_MISSIONS = [
   {
     id: 'alhanif-1',
-    title: 'Halaman & Budaya Mutu SHOLEHAH',
+    title: 'Halaman & Budaya Mutu SHOLIHAH',
     zone: 'Halaman Depan',
     x: 0,
     z: 9,

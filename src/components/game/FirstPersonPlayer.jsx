@@ -21,23 +21,93 @@ const DEFAULT_PITCH = 0 // Tepat sejajar lantai (tidak mendongak/dangak)
 const _lookTarget = new THREE.Vector3()
 const NO_INPUT = { forward: false, backward: false, left: false, right: false, jump: false, crouch: false }
 
-/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (bisa masuk ke 3 ruang lantai 1 lewat pintu tepat & jalan ke Asrama di belakang) */
-function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ) {
-  const nextX = THREE.MathUtils.clamp(rawNextX, -11.3, 28.5)
+/** Menghitung ketinggian lantai / anak tangga di Kampus Putri SMAIT Al Hanif (Lt 1 -> Lt 2 -> Lt 3 -> Rooftop) */
+function getAlHanifFloorHeight(x, z, currentY) {
+  // Jika sudah di Rooftop (y >= 10.5)
+  if (currentY >= 10.5 && x >= -11.5 && x <= 19.5 && z >= -12.7 && z <= -3.9) {
+    return 11.55
+  }
+
+  // Tangga Pojokan Kiri (x: -11.3 .. -8.2)
+  if (x >= -11.35 && x <= -8.15) {
+    const tLeft = THREE.MathUtils.clamp((-8.2 - x) / 3.0, 0, 1) // 0 di -8.2, 1 di -11.2
+    const tRight = 1 - tLeft // 0 di -11.2, 1 di -8.2
+    if (z >= -5.15 && z <= -4.05 && currentY < 4.3) {
+      return tLeft * 3.6 // Lt 1 -> Lt 2
+    }
+    if (z >= -6.15 && z < -5.15 && currentY >= 2.6 && currentY < 7.9) {
+      return 3.6 + tRight * 3.6 // Lt 2 -> Lt 3
+    }
+    if (z >= -7.25 && z < -6.15 && currentY >= 6.2) {
+      return 7.2 + tLeft * 4.35 // Lt 3 -> Rooftop (11.55)
+    }
+  }
+
+  // Tangga Pojokan Kanan (x: 16.2 .. 19.3)
+  if (x >= 16.15 && x <= 19.35) {
+    const tRight = THREE.MathUtils.clamp((x - 16.2) / 3.0, 0, 1) // 0 di 16.2, 1 di 19.2
+    const tLeft = 1 - tRight // 0 di 19.2, 1 di 16.2
+    if (z >= -5.15 && z <= -4.05 && currentY < 4.3) {
+      return tRight * 3.6 // Lt 1 -> Lt 2
+    }
+    if (z >= -6.15 && z < -5.15 && currentY >= 2.6 && currentY < 7.9) {
+      return 3.6 + tLeft * 3.6 // Lt 2 -> Lt 3
+    }
+    if (z >= -7.25 && z < -6.15 && currentY >= 6.2) {
+      return 7.2 + tRight * 4.35 // Lt 3 -> Rooftop (11.55)
+    }
+  }
+
+  // Balkon Lantai 3
+  if (currentY >= 6.2 && x >= -11.4 && x <= 19.3 && z >= -6.35 && z <= -3.95) {
+    return 7.2
+  }
+  // Balkon Lantai 2
+  if (currentY >= 2.6 && x >= -11.4 && x <= 19.3 && z >= -6.35 && z <= -3.95) {
+    return 3.6
+  }
+
+  return 0
+}
+
+/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (Lt 1, Lt 2, Lt 3, Rooftop, Saung samping & Asrama belakang) */
+function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
+  // Jika di Rooftop (y >= 10.5): bebas jalan di seluruh atap gedung SMA
+  if (currentY >= 10.5) {
+    return [
+      THREE.MathUtils.clamp(rawNextX, -11.3, 19.3),
+      THREE.MathUtils.clamp(rawNextZ, -12.5, -4.1),
+    ]
+  }
+
+  // Jika di Balkon Lantai 2 atau Lantai 3 (y >= 2.6): sepanjang koridor balkon & area tangga
+  if (currentY >= 2.6) {
+    const minZ = currentY >= 6.2 ? -7.2 : -6.2
+    return [
+      THREE.MathUtils.clamp(rawNextX, -11.3, 19.3),
+      THREE.MathUtils.clamp(rawNextZ, minZ, -4.05),
+    ]
+  }
+
+  const nextX = THREE.MathUtils.clamp(rawNextX, -17.5, 28.5)
   const nextZ = THREE.MathUtils.clamp(rawNextZ, -23.5, 21.2)
 
-  // Jika di jalur kanan menuju Gedung Asrama di belakang (x > 20.3 dan z < -4)
+  // Jika di jalur kanan menuju Parkir Motor & Gedung Asrama di belakang (x > 20.3)
   if (nextX > 20.3) {
-    // Cegah masuk ke dalam blok sayap kanan (x: 20..26, z: -4..18)
     if (nextZ >= -4.2 && nextZ <= 18.2 && prevX <= 20.3) {
       return [19.6, nextZ]
     }
     return [nextX, nextZ]
   }
 
-  // Area belakang sekolah (Gedung Asrama, z < -13.3)
+  // Area belakang sekolah (Parkir Motor Siswa & Gedung Asrama, z < -13.3)
   if (nextZ < -13.3) {
-    return [nextX, nextZ]
+    return [THREE.MathUtils.clamp(nextX, -12.0, 28.5), nextZ]
+  }
+
+  // Area Saung di sisi kiri luar (x < -11.3, z >= 2.0): belakangnya terbuka tanpa gedung
+  if (nextX < -11.3 && nextZ >= 2.0) {
+    return [nextX, THREE.MathUtils.clamp(nextZ, 2.0, 21.2)]
   }
 
   // Jika berada di luar atau di koridor depan kelas (z >= -6.1), bebas bergerak di halaman
@@ -383,6 +453,7 @@ export default function FirstPersonPlayer({ shields = 0 }) {
             s.z,
             s.x + normX * speed * dt,
             s.z + normZ * speed * dt,
+            s.y,
           )
           s.x = cx
           s.z = cz
@@ -394,18 +465,24 @@ export default function FirstPersonPlayer({ shields = 0 }) {
       }
     }
 
-    /* ---------- Lompat & Gravitasi ---------- */
+    /* ---------- Lompat, Tangga & Gravitasi ---------- */
+    const floorY = isLevel6 ? getAlHanifFloorHeight(s.x, s.z, s.y) : 0
+
     if (jump && !s.jumpHeld && s.grounded) {
       s.vy = PLAYER.jumpVelocity
       s.grounded = false
     }
     s.jumpHeld = jump
 
-    if (!s.grounded) {
+    if (s.grounded) {
+      // Mengikuti kontur anak tangga saat naik/turun secara mulus
+      s.y = THREE.MathUtils.damp(s.y, floorY, 18, dt)
+      if (Math.abs(s.y - floorY) < 0.02) s.y = floorY
+    } else {
       s.vy -= PLAYER.gravity * dt
       s.y += s.vy * dt
-      if (s.y <= 0) {
-        s.y = 0
+      if (s.y <= floorY) {
+        s.y = floorY
         s.vy = 0
         s.grounded = true
       }

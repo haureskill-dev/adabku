@@ -60,8 +60,8 @@ function createSignTexture(title, subtitle, bg = '#ffffff', accent = '#be185d', 
   return tex
 }
 
-/** Papan Budaya Mutu SHOLEHAH SMAIT Putri Al Hanif */
-function createSholehahBoardTexture() {
+/** Papan Budaya Mutu SHOLIHAH SMAIT Putri Al Hanif */
+function createSholihahBoardTexture() {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 640
@@ -77,7 +77,7 @@ function createSholehahBoardTexture() {
   ctx.fillStyle = '#1e3a8a'
   ctx.font = 'bold 26px sans-serif'
   ctx.textAlign = 'center'
-  ctx.fillText('BUDAYA MUTU', 256, 48)
+  ctx.fillText('BUDAYA MUTU • SHOLIHAH', 256, 48)
   ctx.fillStyle = '#0f172a'
   ctx.font = 'bold 30px sans-serif'
   ctx.fillText('SMAIT PUTRI AL HANIF', 256, 86)
@@ -87,7 +87,7 @@ function createSholehahBoardTexture() {
     ['H', 'Hati Ikhlas', '#16a34a'],
     ['O', 'Optimis Sukses', '#2563eb'],
     ['L', 'Lurus Aqidah', '#ea580c'],
-    ['E', 'Istiqomah Belajar', '#0284c7'],
+    ['I', 'Istiqomah Belajar', '#0284c7'],
     ['H', 'Hafal Qur\'an', '#db2777'],
     ['A', 'Akhlak Mulia', '#0d9488'],
     ['H', 'Hargai Waktu', '#b91c1c'],
@@ -349,34 +349,95 @@ function RedDigitalClock({ position = [3.5, 3.3, -3.72] }) {
   )
 }
 
-/** Tangga Pojokan Gedung SMA (Dengan Anak Tangga, Railing Hitam, Stiker NAIK/TURUN) */
+/** Tangga Pojokan Gedung SMA 3 Tingkat (Lt 1 -> Lt 2 -> Lt 3 -> Rooftop) */
 function CornerStaircase({ position, mirrorX = false }) {
   const dir = mirrorX ? -1 : 1
+  const flights = [
+    { startX: 0, startY: 0, height: 3.6, z: 0.6, sign: -dir },
+    { startX: -dir * 3.0, startY: 3.6, height: 3.6, z: -0.4, sign: dir },
+    { startX: 0, startY: 7.2, height: 4.35, z: -1.4, sign: -dir },
+  ]
+
   return (
     <group position={position}>
-      {/* Anak Tangga 8 buah */}
-      {Array.from({ length: 8 }, (_, i) => (
-        <group key={i} position={[dir * (i * 0.28), i * 0.22 + 0.11, 0]}>
-          <mesh castShadow receiveShadow>
-            <boxGeometry args={[0.3, 0.22, 1.5]} />
-            <meshStandardMaterial color="#94a3b8" roughness={0.7} />
+      {flights.map((f, fIdx) => {
+        const steps = 10
+        const dx = (f.sign * 3.0) / steps
+        const dy = f.height / steps
+        return (
+          <group key={fIdx}>
+            {Array.from({ length: steps }, (_, i) => (
+              <group
+                key={i}
+                position={[f.startX + dx * (i + 0.5), f.startY + dy * (i + 0.5), f.z]}
+              >
+                <mesh castShadow receiveShadow>
+                  <boxGeometry args={[Math.abs(dx) + 0.04, dy, 0.92]} />
+                  <meshStandardMaterial color="#94a3b8" roughness={0.7} />
+                </mesh>
+                <mesh position={[0, dy / 2 + 0.005, 0.28]} rotation-x={-Math.PI / 2}>
+                  <planeGeometry args={[0.14, 0.14]} />
+                  <meshBasicMaterial color="#16a34a" />
+                </mesh>
+                <mesh position={[0, dy / 2 + 0.005, -0.28]} rotation-x={-Math.PI / 2}>
+                  <planeGeometry args={[0.14, 0.14]} />
+                  <meshBasicMaterial color="#dc2626" />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        )
+      })}
+    </group>
+  )
+}
+
+/** Area Parkir Motor Siswa di Belakang Sekolah (Tanpa Makhluk Bernyawa) */
+function StudentMotoParking({ position = [15, 0, -18.5] }) {
+  return (
+    <group position={position}>
+      {/* Lantai Semen Parkiran */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0]} receiveShadow>
+        <planeGeometry args={[9.5, 5.2]} />
+        <meshStandardMaterial color="#94a3b8" roughness={0.9} />
+      </mesh>
+      {/* Kanopi Parkir Motor */}
+      <mesh position={[0, 2.55, 0]} castShadow>
+        <boxGeometry args={[9.6, 0.12, 5.4]} />
+        <meshStandardMaterial color="#1e40af" roughness={0.5} />
+      </mesh>
+      {[
+        [-4.5, -2.3],
+        [4.5, -2.3],
+        [-4.5, 2.3],
+        [4.5, 2.3],
+      ].map(([px, pz], i) => (
+        <mesh key={i} position={[px, 1.25, pz]}>
+          <cylinderGeometry args={[0.06, 0.06, 2.5, 8]} />
+          <meshStandardMaterial color="#334155" />
+        </mesh>
+      ))}
+      {/* Deretan Motor Siswi Sederhana */}
+      {[-3.2, -1.6, 0, 1.6, 3.2].map((mx, idx) => (
+        <group key={mx} position={[mx, 0, 0.2]}>
+          <mesh position={[0, 0.3, 0.45]} rotation-z={Math.PI / 2}>
+            <cylinderGeometry args={[0.26, 0.26, 0.12, 12]} />
+            <meshStandardMaterial color="#0f172a" />
           </mesh>
-          {/* Stiker Hijau NAIK & Merah TURUN */}
-          <mesh position={[0, 0.115, 0.45]} rotation-x={-Math.PI / 2}>
-            <planeGeometry args={[0.18, 0.18]} />
-            <meshBasicMaterial color="#16a34a" />
+          <mesh position={[0, 0.3, -0.45]} rotation-z={Math.PI / 2}>
+            <cylinderGeometry args={[0.26, 0.26, 0.12, 12]} />
+            <meshStandardMaterial color="#0f172a" />
           </mesh>
-          <mesh position={[0, 0.115, -0.45]} rotation-x={-Math.PI / 2}>
-            <planeGeometry args={[0.18, 0.18]} />
-            <meshBasicMaterial color="#dc2626" />
+          <mesh position={[0, 0.65, 0]} castShadow>
+            <boxGeometry args={[0.32, 0.35, 1.2]} />
+            <meshStandardMaterial color={idx % 2 === 0 ? '#0284c7' : '#e11d48'} roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0.95, 0.42]}>
+            <boxGeometry args={[0.55, 0.08, 0.1]} />
+            <meshStandardMaterial color="#334155" />
           </mesh>
         </group>
       ))}
-      {/* Railing Tengah Hitam */}
-      <mesh position={[dir * 1.0, 1.3, 0]} rotation-z={dir * 0.65}>
-        <boxGeometry args={[2.7, 0.06, 0.06]} />
-        <meshStandardMaterial color={PALETTE.darkMetal} />
-      </mesh>
     </group>
   )
 }
@@ -632,8 +693,8 @@ export default function AlHanifPutriCampus() {
   const smaitSignTex = useMemo(
     () =>
       createSignTexture(
-        'VISI SEKOLAH',
-        'Beraqidah Lurus,\nBerakhlak Karimah & Terampil',
+        'VISI SMAIT PUTRI AL HANIF',
+        'Menjadi Sekolah Putri Terdepan Dalam Menghasilkan\nPeserta Didik Yang Beraqidah Lurus, Berakhlakul Karimah,\nBerilmu Dan Terampil Dalam Hidup',
         '#fffbeb',
         '#e11d48',
         '#1e293b',
@@ -643,15 +704,21 @@ export default function AlHanifPutriCampus() {
   const misiSignTex = useMemo(
     () =>
       createSignTexture(
-        'MISI SEKOLAH',
-        'Membentuk Generasi\nSHOLEHAH & Berprestasi',
+        'MISI SMAIT PUTRI AL HANIF',
+        '1. Pendidikan Agama Sesuai Salafussolih  2. Cinta & Hafal Al-Qur\'an\n3. Pengetahuan Umum  4. Terpadu Diniyah-Umum  5. Aman-Nyaman  6. Budaya Islami',
         '#ffffff',
         '#15803d',
         '#14532d',
       ),
     [],
   )
-  const sholehahTex = useMemo(() => createSholehahBoardTexture(), [])
+  const sholihahTex = useMemo(() => createSholihahBoardTexture(), [])
+  const logoTex = useMemo(() => {
+    const loader = new THREE.TextureLoader()
+    const t = loader.load('/logo-alhanif.png')
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [])
 
   useEffect(() => {
     elapsedRef.current = 0
@@ -660,9 +727,10 @@ export default function AlHanifPutriCampus() {
       yayasanSignTex.dispose()
       smaitSignTex.dispose()
       misiSignTex.dispose()
-      sholehahTex.dispose()
+      sholihahTex.dispose()
+      logoTex.dispose()
     }
-  }, [yayasanSignTex, smaitSignTex, misiSignTex, sholehahTex])
+  }, [yayasanSignTex, smaitSignTex, misiSignTex, sholihahTex, logoTex])
 
   useFrame((state, rawDelta) => {
     const store = useGameStore.getState()
@@ -771,9 +839,13 @@ export default function AlHanifPutriCampus() {
           </mesh>
         ))}
 
-        {/* Tangga Pojokan Kiri & Pojokan Kanan Gedung SMA */}
-        <CornerStaircase position={[-11.2, 0, -5.2]} mirrorX={false} />
-        <CornerStaircase position={[19.2, 0, -5.2]} mirrorX={true} />
+        {/* Tangga Pojokan Kiri & Pojokan Kanan Gedung SMA (Sampai Lantai 3 + Rooftop) */}
+        <CornerStaircase position={[-8.2, 0, -5.2]} mirrorX={false} />
+        <CornerStaircase position={[16.2, 0, -5.2]} mirrorX={true} />
+
+        {/* Pagar Pengaman Rooftop (y = 11.55) */}
+        <BalconyRailing length={32} position={[4, 11.55, -3.9]} />
+        <BalconyRailing length={32} position={[4, 11.55, -12.7]} />
 
         {/* Dinding Depan Kelas Lantai 2 & 3 (z = -6.5) */}
         <mesh position={[4, 7.2, -6.5]} castShadow receiveShadow>
@@ -848,38 +920,40 @@ export default function AlHanifPutriCampus() {
         <RedDigitalClock position={[3.5, 3.25, -3.55]} />
       </group>
 
-      {/* 3. SAYAP KIRI KAMPUS (3 LANTAI, x: -18..-12, z: -4..14) */}
+      {/* 3. SAYAP KIRI KAMPUS (Berhenti sebelum area Saung agar belakang Saung terbuka, z: -4..1.5) */}
       <group>
-        <mesh position={[-15, 5.6, 5]} castShadow receiveShadow>
-          <boxGeometry args={[6, 11.2, 18]} />
+        <mesh position={[-15, 5.6, -1.25]} castShadow receiveShadow>
+          <boxGeometry args={[6, 11.2, 5.5]} />
           <meshStandardMaterial color={PALETTE.peach} roughness={0.7} />
         </mesh>
         {/* Lis Kuning-Hijau Lime Sayap Kiri */}
-        <mesh position={[-11.95, 5.6, 13.8]} castShadow>
+        <mesh position={[-11.95, 5.6, 1.3]} castShadow>
           <boxGeometry args={[0.45, 11.2, 0.5]} />
           <meshStandardMaterial color={PALETTE.lime} />
         </mesh>
-        <mesh position={[-11.95, 3.6, 5]}>
-          <boxGeometry args={[0.2, 0.35, 18]} />
+        <mesh position={[-11.95, 3.6, -1.25]}>
+          <boxGeometry args={[0.2, 0.35, 5.5]} />
           <meshStandardMaterial color={PALETTE.lime} />
         </mesh>
-        <mesh position={[-11.95, 7.2, 5]}>
-          <boxGeometry args={[0.2, 0.35, 18]} />
+        <mesh position={[-11.95, 7.2, -1.25]}>
+          <boxGeometry args={[0.2, 0.35, 5.5]} />
           <meshStandardMaterial color={PALETTE.lime} />
         </mesh>
-        {/* Pagar Balkon Sayap Kiri */}
-        <BalconyRailing length={7.5} position={[-11.9, 3.8, 0]} rotationY={Math.PI / 2} />
-        <BalconyRailing length={7.5} position={[-11.9, 7.4, 0]} rotationY={Math.PI / 2} />
 
         {/* Papan Nama "YAYASAN AL HANIF - CILEGON / SMAIT PUTRI AL HANIF" */}
-        <mesh position={[-11.88, 6.1, 10.5]} rotation-y={Math.PI / 2}>
-          <planeGeometry args={[5.2, 2.4]} />
+        <mesh position={[-11.88, 6.1, -1.2]} rotation-y={Math.PI / 2}>
+          <planeGeometry args={[4.8, 2.2]} />
           <meshStandardMaterial map={yayasanSignTex} />
+        </mesh>
+        {/* Logo Resmi SMAIT Al Hanif Cilegon */}
+        <mesh position={[-11.84, 8.6, -1.2]} rotation-y={Math.PI / 2}>
+          <planeGeometry args={[2.0, 2.0]} />
+          <meshBasicMaterial map={logoTex} transparent />
         </mesh>
 
         {/* Papan "VISI SEKOLAH" di Bawah Papan Nama */}
-        <mesh position={[-11.88, 4.15, 10.5]} rotation-y={Math.PI / 2}>
-          <planeGeometry args={[5.2, 1.15]} />
+        <mesh position={[-11.88, 4.15, -1.2]} rotation-y={Math.PI / 2}>
+          <planeGeometry args={[4.8, 1.15]} />
           <meshStandardMaterial map={smaitSignTex} />
         </mesh>
       </group>
@@ -912,10 +986,10 @@ export default function AlHanifPutriCampus() {
         <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
       </mesh>
 
-      {/* 3D. 2 SAUNG & TIANG BENDERA DI HALAMAN KIRI SESUAI DENAH */}
-      <WoodenSaung position={[-9.5, 0, 2.2]} />
-      <WoodenSaung position={[-9.5, 0, 6.2]} />
-      <group position={[-10.2, 0, 11.2]}>
+      {/* 3D. 2 SAUNG DI SAMPING HALAMAN (Belakangnya terbuka tanpa gedung) & TIANG BENDERA */}
+      <WoodenSaung position={[-14.8, 0, 4.2]} />
+      <WoodenSaung position={[-14.8, 0, 8.2]} />
+      <group position={[-11.2, 0, 12.2]}>
         <mesh position={[0, 3.5, 0]}>
           <cylinderGeometry args={[0.05, 0.07, 7, 8]} />
           <meshStandardMaterial color="#e2e8f0" metalness={0.5} />
@@ -930,8 +1004,9 @@ export default function AlHanifPutriCampus() {
         </mesh>
       </group>
 
-      {/* 3E. GEDUNG ASRAMA PUTRI DI BELAKANG SEKOLAH (z = -27) */}
-      <AsramaBuilding position={[4, 0, -27]} />
+      {/* 3E. PARKIR MOTOR SISWA & GEDUNG ASRAMA PUTRI DI BELAKANG SEKOLAH */}
+      <StudentMotoParking position={[14.5, 0, -18.5]} />
+      <AsramaBuilding position={[1, 0, -27.5]} />
 
       {/* 4. PAPAN MISI, LEMARI PIALA PRESTASI, KOTAK INFAQ & PAPAN BUDAYA MUTU SHOLEHAH */}
       {/* Papan MISI di Dinding Koridor */}
@@ -975,7 +1050,7 @@ export default function AlHanifPutriCampus() {
         <meshStandardMaterial color="#facc15" />
       </mesh>
 
-      {/* Papan Berdiri BUDAYA MUTU SHOLEHAH di Halaman Depan */}
+      {/* Papan Berdiri BUDAYA MUTU SHOLIHAH + Logo Resmi di Halaman Depan */}
       <group position={[6.5, 0, 2.8]} rotation-y={-0.35}>
         <mesh position={[-0.9, 1.1, 0]}>
           <cylinderGeometry args={[0.05, 0.05, 2.2, 8]} />
@@ -991,7 +1066,11 @@ export default function AlHanifPutriCampus() {
         </mesh>
         <mesh position={[0, 1.45, 0.06]}>
           <planeGeometry args={[1.9, 2.3]} />
-          <meshStandardMaterial map={sholehahTex} />
+          <meshStandardMaterial map={sholihahTex} />
+        </mesh>
+        <mesh position={[0, 2.95, 0.06]}>
+          <planeGeometry args={[0.65, 0.65]} />
+          <meshBasicMaterial map={logoTex} transparent />
         </mesh>
       </group>
 
