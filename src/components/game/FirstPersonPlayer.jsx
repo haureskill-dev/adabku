@@ -121,54 +121,50 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
     return [finalX, finalZ]
   }
 
-  const nextX = THREE.MathUtils.clamp(rawNextX, -14.4, 29.0)
+  const nextX = THREE.MathUtils.clamp(rawNextX, -14.8, 19.6)
   const nextZ = THREE.MathUtils.clamp(rawNextZ, -23.5, 21.2)
 
-  // Lorong akses terbuka menuju Parkir Motor & Gedung Asrama di belakang (x: 19.7 .. 21.8)
-  if (nextX >= 19.7 && nextX <= 21.8) {
-    return [nextX, nextZ]
-  }
-
-  // Cegah masuk ke dalam blok sayap kanan (x > 21.8, z: -4.2 .. 18.2)
-  if (nextX > 21.8) {
-    if (nextZ >= -4.2 && nextZ <= 18.2) {
-      return [prevX <= 21.8 ? 21.6 : nextX, prevZ < -4.2 ? -4.3 : prevZ > 18.2 ? 18.3 : nextZ]
+  // Area belakang sekolah (Kantin SMA, Parkir Motor Siswa & Gedung Asrama, z <= -13.1)
+  if (nextZ <= -13.1) {
+    // Jika mau masuk ke gedung lewat Pintu Belakang (x: 2.2 .. 3.8)
+    if (prevZ <= -13.1 && nextZ > -13.1 && nextX >= 2.2 && nextX <= 3.8) {
+      return [nextX, nextZ]
     }
-    return [nextX, nextZ]
+    return [THREE.MathUtils.clamp(nextX, -12.0, 25.0), nextZ]
   }
 
-  // Area belakang sekolah (Parkir Motor Siswa & Gedung Asrama, z < -13.3)
-  if (nextZ < -13.3) {
-    return [THREE.MathUtils.clamp(nextX, -12.0, 29.0), nextZ]
-  }
-
-  // Area Saung di sisi kiri halaman (x: -14.4 .. -11.3, z >= 2.0)
+  // Area Saung di sisi kiri halaman (x: -14.8 .. -11.3, z >= 2.0)
   if (nextX < -11.3 && nextZ >= 2.0) {
     return [nextX, THREE.MathUtils.clamp(nextZ, 2.0, 21.2)]
   }
 
-  // Jika berada di luar atau di koridor depan kelas (z >= -6.1), bebas bergerak di halaman
+  // Jika berada di luar atau di koridor depan kelas (z >= -6.1), bebas bergerak di halaman U-shape
   if (nextZ >= -6.1) {
-    return [THREE.MathUtils.clamp(nextX, -14.4, 21.8), nextZ]
+    return [THREE.MathUtils.clamp(nextX, -14.8, 19.6), nextZ]
   }
 
-  // Di dalam area gedung lantai 1 (z: -12.3 .. -6.1): cek apakah melewati 3 pintu tepat (x = -5.3, 4.4, 14.7)
+  // Di dalam area gedung lantai 1 (z: -12.8 .. -6.1): cek apakah melewati 3 pintu depan (x = -5.3, 4.4, 14.7)
   const inDoorA = nextX >= -5.9 && nextX <= -4.7
   const inDoorB = nextX >= 3.8 && nextX <= 5.0
   const inDoorC = nextX >= 14.1 && nextX <= 15.3
+  const inBackDoor = nextX >= 2.2 && nextX <= 3.8
 
   if (prevZ >= -6.1 && !(inDoorA || inDoorB || inDoorC)) {
     return [THREE.MathUtils.clamp(nextX, -11.3, 19.4), -6.1]
   }
 
-  // Di dalam ruangan: cegah menembus dinding sekat x = -2, x = 8, serta dinding belakang z = -12.3
+  // Di dalam ruangan: cegah menembus dinding sekat x = -2, x = 8
   let finalX = THREE.MathUtils.clamp(nextX, -11.3, 19.3)
   if (prevX < -2.2 && finalX >= -2.2) finalX = -2.25
   else if (prevX > -1.8 && finalX <= -1.8) finalX = -1.75
   else if (prevX < 7.8 && finalX >= 7.8) finalX = 7.75
   else if (prevX > 8.2 && finalX <= 8.2) finalX = 8.25
 
-  let finalZ = Math.max(-12.3, nextZ)
+  // Dinding belakang z = -12.6: hanya bisa tembus lewat Pintu Belakang (inBackDoor: x 2.2 .. 3.8)
+  let finalZ = nextZ
+  if (prevZ >= -12.4 && finalZ < -12.4 && !inBackDoor) {
+    finalZ = -12.4
+  }
   if (prevZ < -6.8 && finalZ >= -6.8 && !(inDoorA || inDoorB || inDoorC)) {
     finalZ = -6.8
   }
