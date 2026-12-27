@@ -121,30 +121,35 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
     return [finalX, finalZ]
   }
 
-  const nextX = THREE.MathUtils.clamp(rawNextX, -17.5, 28.5)
+  const nextX = THREE.MathUtils.clamp(rawNextX, -14.4, 29.0)
   const nextZ = THREE.MathUtils.clamp(rawNextZ, -23.5, 21.2)
 
-  // Jika di jalur kanan menuju Parkir Motor & Gedung Asrama di belakang (x > 20.3)
-  if (nextX > 20.3) {
-    if (nextZ >= -4.2 && nextZ <= 18.2 && prevX <= 20.3) {
-      return [19.6, nextZ]
+  // Lorong akses terbuka menuju Parkir Motor & Gedung Asrama di belakang (x: 19.7 .. 21.8)
+  if (nextX >= 19.7 && nextX <= 21.8) {
+    return [nextX, nextZ]
+  }
+
+  // Cegah masuk ke dalam blok sayap kanan (x > 21.8, z: -4.2 .. 18.2)
+  if (nextX > 21.8) {
+    if (nextZ >= -4.2 && nextZ <= 18.2) {
+      return [prevX <= 21.8 ? 21.6 : nextX, prevZ < -4.2 ? -4.3 : prevZ > 18.2 ? 18.3 : nextZ]
     }
     return [nextX, nextZ]
   }
 
   // Area belakang sekolah (Parkir Motor Siswa & Gedung Asrama, z < -13.3)
   if (nextZ < -13.3) {
-    return [THREE.MathUtils.clamp(nextX, -12.0, 28.5), nextZ]
+    return [THREE.MathUtils.clamp(nextX, -12.0, 29.0), nextZ]
   }
 
-  // Area Saung di sisi kiri luar (x < -11.3, z >= 2.0): belakangnya terbuka tanpa gedung
+  // Area Saung di sisi kiri halaman (x: -14.4 .. -11.3, z >= 2.0)
   if (nextX < -11.3 && nextZ >= 2.0) {
     return [nextX, THREE.MathUtils.clamp(nextZ, 2.0, 21.2)]
   }
 
   // Jika berada di luar atau di koridor depan kelas (z >= -6.1), bebas bergerak di halaman
   if (nextZ >= -6.1) {
-    return [THREE.MathUtils.clamp(nextX, -11.3, 19.6), nextZ]
+    return [THREE.MathUtils.clamp(nextX, -14.4, 21.8), nextZ]
   }
 
   // Di dalam area gedung lantai 1 (z: -12.3 .. -6.1): cek apakah melewati 3 pintu tepat (x = -5.3, 4.4, 14.7)
