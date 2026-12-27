@@ -59,8 +59,8 @@ function getAlHanifFloorHeight(x, z, currentY) {
     return 11.55
   }
 
-  // 3. Pelat Datar Lantai 3 (Balkon z: -6.35 .. -3.95)
-  if (currentY >= 6.0 && x >= -11.4 && x <= 19.3 && z >= -6.35 && z <= -3.95) {
+  // 3. Pelat Datar Lantai 3 (Balkon + Ruang Kelas Lantai 3 terbuka z: -12.4 .. -3.95)
+  if (currentY >= 6.0 && x >= -11.4 && x <= 19.3 && z >= -12.4 && z <= -3.95) {
     return 7.2
   }
 
@@ -72,7 +72,7 @@ function getAlHanifFloorHeight(x, z, currentY) {
   return 0
 }
 
-/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (Lt 1, Lt 2 kelas terbuka, Lt 3, Rooftop, Saung & Asrama) */
+/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (Lt 1, Lt 2, Lt 3 kelas terbuka, Rooftop, Saung & Asrama) */
 function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
   // Jika di Rooftop (y >= 10.2): bebas jalan di seluruh atap gedung SMA + turun ke celah tangga
   if (currentY >= 10.2) {
@@ -82,15 +82,7 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
     ]
   }
 
-  // Jika di Lantai 3 (y >= 6.0): sepanjang koridor balkon & area tangga Lt3->Rooftop
-  if (currentY >= 6.0) {
-    return [
-      THREE.MathUtils.clamp(rawNextX, -11.3, 19.3),
-      THREE.MathUtils.clamp(rawNextZ, -7.2, -4.05),
-    ]
-  }
-
-  // Jika di Lantai 2 (y >= 2.4): koridor balkon + 3 ruang kelas terbuka melalui pintu
+  // Jika di Lantai 2 atau Lantai 3 (y >= 2.4): koridor balkon + 3 ruang kelas terbuka melalui pintu
   if (currentY >= 2.4) {
     const nextX = THREE.MathUtils.clamp(rawNextX, -11.3, 19.3)
     const nextZ = THREE.MathUtils.clamp(rawNextZ, -12.3, -4.05)
@@ -121,33 +113,33 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
     return [finalX, finalZ]
   }
 
-  const nextX = THREE.MathUtils.clamp(rawNextX, -14.8, 19.6)
+  const nextX = THREE.MathUtils.clamp(rawNextX, -17.5, 19.6)
   const nextZ = THREE.MathUtils.clamp(rawNextZ, -23.5, 21.2)
 
   // Area belakang sekolah (Kantin SMA, Parkir Motor Siswa & Gedung Asrama, z <= -13.1)
   if (nextZ <= -13.1) {
-    // Jika mau masuk ke gedung lewat Pintu Belakang (x: 2.2 .. 3.8)
-    if (prevZ <= -13.1 && nextZ > -13.1 && nextX >= 2.2 && nextX <= 3.8) {
+    // Jika mau masuk ke gedung lewat Pintu Belakang (x: 2.0 .. 4.0)
+    if (prevZ <= -13.1 && nextZ > -13.1 && nextX >= 2.0 && nextX <= 4.0) {
       return [nextX, nextZ]
     }
-    return [THREE.MathUtils.clamp(nextX, -12.0, 25.0), nextZ]
+    return [THREE.MathUtils.clamp(nextX, -17.5, 24.0), nextZ]
   }
 
-  // Area Saung di sisi kiri halaman (x: -14.8 .. -11.3, z >= 2.0)
+  // Jalur kiri di luar gedung pendek (x: -17.5 .. -11.4, z >= 2.0) — area Saung terbuka
   if (nextX < -11.3 && nextZ >= 2.0) {
     return [nextX, THREE.MathUtils.clamp(nextZ, 2.0, 21.2)]
   }
 
   // Jika berada di luar atau di koridor depan kelas (z >= -6.1), bebas bergerak di halaman U-shape
   if (nextZ >= -6.1) {
-    return [THREE.MathUtils.clamp(nextX, -14.8, 19.6), nextZ]
+    return [THREE.MathUtils.clamp(nextX, -17.5, 19.6), nextZ]
   }
 
-  // Di dalam area gedung lantai 1 (z: -12.8 .. -6.1): cek apakah melewati 3 pintu depan (x = -5.3, 4.4, 14.7)
+  // Di dalam area gedung lantai 1 (z: -13.1 .. -6.1): cek apakah melewati 3 pintu depan (x = -5.3, 4.4, 14.7)
   const inDoorA = nextX >= -5.9 && nextX <= -4.7
   const inDoorB = nextX >= 3.8 && nextX <= 5.0
   const inDoorC = nextX >= 14.1 && nextX <= 15.3
-  const inBackDoor = nextX >= 2.2 && nextX <= 3.8
+  const inBackDoor = nextX >= 2.0 && nextX <= 4.0
 
   if (prevZ >= -6.1 && !(inDoorA || inDoorB || inDoorC)) {
     return [THREE.MathUtils.clamp(nextX, -11.3, 19.4), -6.1]
@@ -160,9 +152,9 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
   else if (prevX < 7.8 && finalX >= 7.8) finalX = 7.75
   else if (prevX > 8.2 && finalX <= 8.2) finalX = 8.25
 
-  // Dinding belakang z = -12.6: hanya bisa tembus lewat Pintu Belakang (inBackDoor: x 2.2 .. 3.8)
+  // Dinding belakang z = -12.6: tembus mulus lewat Pintu Belakang (inBackDoor: x 2.0 .. 4.0)
   let finalZ = nextZ
-  if (prevZ >= -12.4 && finalZ < -12.4 && !inBackDoor) {
+  if (!inBackDoor && finalZ < -12.4) {
     finalZ = -12.4
   }
   if (prevZ < -6.8 && finalZ >= -6.8 && !(inDoorA || inDoorB || inDoorC)) {
