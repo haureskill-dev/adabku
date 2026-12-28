@@ -113,29 +113,47 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
     return [finalX, finalZ]
   }
 
-  const nextX = THREE.MathUtils.clamp(rawNextX, -17.5, 19.6)
-  const nextZ = THREE.MathUtils.clamp(rawNextZ, -23.5, 21.2)
+  const nextX = THREE.MathUtils.clamp(rawNextX, -17.5, 25.4)
+  const nextZ = THREE.MathUtils.clamp(rawNextZ, -23.5, 32.8)
 
   // Area belakang sekolah (Kantin SMA, Parkir Motor Siswa & Gedung Asrama, z <= -13.1)
   if (nextZ <= -13.1) {
-    // Jika mau masuk ke gedung lewat Pintu Belakang (x: 2.0 .. 4.0)
     if (prevZ <= -13.1 && nextZ > -13.1 && nextX >= 2.0 && nextX <= 4.0) {
       return [nextX, nextZ]
     }
     return [THREE.MathUtils.clamp(nextX, -17.5, 24.0), nextZ]
   }
 
-  // Jalur kiri di luar gedung pendek (x: -17.5 .. -11.4, z >= 2.0) — area Saung terbuka
+  // Area Saung di sisi kiri luar (x < -11.3, z >= 2.0)
   if (nextX < -11.3 && nextZ >= 2.0) {
-    return [nextX, THREE.MathUtils.clamp(nextZ, 2.0, 21.2)]
+    return [nextX, THREE.MathUtils.clamp(nextZ, 2.0, 32.8)]
+  }
+
+  // Sayap Kanan Panjang (x >= 19.9, z: 2.0 .. 32.0): 6 ruangan (Kantor Guru, BK, Toilet, TU, Kepsek, Lajnah)
+  if (nextX >= 19.9 && nextZ >= 2.0 && nextZ <= 32.2) {
+    const eastDoors = [4.5, 9.5, 14.5, 19.5, 24.5, 29.5]
+    const inEastDoor = eastDoors.some((dz) => Math.abs(nextZ - dz) <= 0.75)
+    if (prevX < 19.9 && !inEastDoor) {
+      return [19.8, nextZ]
+    }
+    // Sekat antar ruang di Sayap Kanan (setiap 5m: z = 7, 12, 17, 22, 27)
+    let finalZ = nextZ
+    for (const wz of [7, 12, 17, 22, 27]) {
+      if (prevZ < wz - 0.2 && finalZ >= wz - 0.2) finalZ = wz - 0.25
+      else if (prevZ > wz + 0.2 && finalZ <= wz + 0.2) finalZ = wz + 0.25
+    }
+    if (prevX >= 20.1 && nextX < 20.1 && !inEastDoor) {
+      return [20.15, finalZ]
+    }
+    return [THREE.MathUtils.clamp(nextX, 19.9, 25.3), finalZ]
   }
 
   // Jika berada di luar atau di koridor depan kelas (z >= -6.1), bebas bergerak di halaman U-shape
   if (nextZ >= -6.1) {
-    return [THREE.MathUtils.clamp(nextX, -17.5, 19.6), nextZ]
+    return [THREE.MathUtils.clamp(nextX, -17.5, 19.85), nextZ]
   }
 
-  // Di dalam area gedung lantai 1 (z: -13.1 .. -6.1): cek apakah melewati 3 pintu depan (x = -5.3, 4.4, 14.7)
+  // Di dalam Lab Tata Busana Lantai 1 (1 ruangan luas tanpa sekat, z: -13.1 .. -6.1)
   const inDoorA = nextX >= -5.9 && nextX <= -4.7
   const inDoorB = nextX >= 3.8 && nextX <= 5.0
   const inDoorC = nextX >= 14.1 && nextX <= 15.3
@@ -145,14 +163,7 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
     return [THREE.MathUtils.clamp(nextX, -11.3, 19.4), -6.1]
   }
 
-  // Di dalam ruangan: cegah menembus dinding sekat x = -2, x = 8
-  let finalX = THREE.MathUtils.clamp(nextX, -11.3, 19.3)
-  if (prevX < -2.2 && finalX >= -2.2) finalX = -2.25
-  else if (prevX > -1.8 && finalX <= -1.8) finalX = -1.75
-  else if (prevX < 7.8 && finalX >= 7.8) finalX = 7.75
-  else if (prevX > 8.2 && finalX <= 8.2) finalX = 8.25
-
-  // Dinding belakang z = -12.6: tembus mulus lewat Pintu Belakang (inBackDoor: x 2.0 .. 4.0)
+  const finalX = THREE.MathUtils.clamp(nextX, -11.3, 19.3)
   let finalZ = nextZ
   if (!inBackDoor && finalZ < -12.4) {
     finalZ = -12.4
