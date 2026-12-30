@@ -59,13 +59,21 @@ function getAlHanifFloorHeight(x, z, currentY) {
     return 11.55
   }
 
-  // 3. Pelat Datar Lantai 3 (Balkon + Ruang Kelas Lantai 3 + Sayap Kanan menuju AULA)
-  if (currentY >= 6.0 && ((x >= -11.4 && x <= 19.8 && z >= -12.4 && z <= -3.95) || (x >= 17.5 && x <= 25.5 && z >= -4.0 && z <= 32.0))) {
+  // 3. Pelat Datar Lantai 3 (Balkon + Ruang Kelas Lantai 3 + Balkon & AULA Sayap Kanan)
+  if (
+    currentY >= 6.0 &&
+    ((x >= -11.4 && x <= 20.0 && z >= -12.4 && z <= -3.95) ||
+      (x >= 17.5 && x <= 25.5 && z >= -6.2 && z <= 32.0))
+  ) {
     return 7.2
   }
 
-  // 4. Pelat Datar Lantai 2 (Balkon + Ruang Kelas Lantai 2 + Sayap Kanan menuju LAB KOMPUTER)
-  if (currentY >= 2.4 && ((x >= -11.4 && x <= 19.8 && z >= -12.4 && z <= -3.95) || (x >= 17.5 && x <= 25.5 && z >= -4.0 && z <= 32.0))) {
+  // 4. Pelat Datar Lantai 2 (Balkon + Ruang Kelas Lantai 2 + Balkon & LAB KOMPUTER Sayap Kanan)
+  if (
+    currentY >= 2.4 &&
+    ((x >= -11.4 && x <= 20.0 && z >= -12.4 && z <= -3.95) ||
+      (x >= 17.5 && x <= 25.5 && z >= -6.2 && z <= 32.0))
+  ) {
     return 3.6
   }
 
@@ -84,14 +92,19 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
 
   // Jika di Lantai 2 atau Lantai 3 (y >= 2.4): koridor balkon + ruang kelas + belok ke Sayap Kanan (Lab Komputer Lt2 / AULA Lt3)
   if (currentY >= 2.4) {
-    if (rawNextX >= 17.5 && rawNextZ >= -4.0) {
+    if (rawNextX >= 17.5 && rawNextZ >= -6.2) {
       const rx = THREE.MathUtils.clamp(rawNextX, 17.5, 25.3)
       const rz = THREE.MathUtils.clamp(rawNextZ, -6.2, 31.6)
-      if (rz >= 20.0 && rx >= 19.8) {
-        return [rx, rz] // Masuk ke Lab Komputer (Lt 2) atau AULA (Lt 3)
+      // Pintu lebar masuk ke Lab Komputer (Lt 2) atau AULA (Lt 3) di z: 20.5 .. 23.5
+      const inUpperDoor = rz >= 20.2 && rz <= 23.8
+      if (rx >= 19.75 && prevX < 19.75 && !inUpperDoor) {
+        return [19.65, rz]
       }
-      if (rx >= 19.8 && rz < 20.0 && rz > -4.0) {
-        return [19.65, rz] // Koridor balkon Sayap Kanan Lt 2 & Lt 3
+      if (rx < 19.85 && prevX >= 19.85 && !inUpperDoor) {
+        return [19.95, rz]
+      }
+      if (rx >= 19.85 && rz < 20.0) {
+        return [19.65, rz]
       }
       return [rx, rz]
     }
