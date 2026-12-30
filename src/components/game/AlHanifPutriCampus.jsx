@@ -1212,34 +1212,34 @@ function ClassroomInterior({ centerX, y = 0, zCenter, roomType = 'library' }) {
     <group position={[centerX, y, zCenter]}>
       {/* Lantai Keramik */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0]} receiveShadow>
-        <planeGeometry args={[9.2, 5.8]} />
+        <planeGeometry args={[roomType === 'library' ? 5.4 : 9.2, 5.4]} />
         <meshStandardMaterial color={roomType === 'wudhu' ? '#e2e8f0' : '#f8fafc'} roughness={0.5} />
       </mesh>
 
       {roomType === 'library' && (
-        /* PERPUSTAKAAN BOOKFLIX: Karpet Hijau, Meja Lesehan Kayu, Rak Buku & Globe */
+        /* PERPUSTAKAAN BOOKFLIX: Karpet Hijau, Meja Lesehan Kayu, Rak Buku & Globe (Rapi di Dalam Gedung!) */
         <>
-          {[-1.8, 1.8].map((kx) => (
+          {[-1.25, 1.25].map((kx) => (
             <group key={kx} position={[kx, 0, 0.4]}>
               <mesh position={[0, 0.03, 0]}>
-                <boxGeometry args={[2.6, 0.03, 3.0]} />
+                <boxGeometry args={[2.0, 0.03, 2.8]} />
                 <meshStandardMaterial color="#15803d" roughness={0.9} />
               </mesh>
               <mesh position={[0, 0.34, 0]} castShadow>
-                <boxGeometry args={[1.7, 0.08, 0.95]} />
+                <boxGeometry args={[1.45, 0.08, 0.85]} />
                 <meshStandardMaterial color="#9a3412" roughness={0.6} />
               </mesh>
             </group>
           ))}
-          {/* Rak Buku Sepanjang Dinding Belakang */}
-          {[-2.8, 0, 2.8].map((bx) => (
-            <mesh key={bx} position={[bx, 1.05, -2.55]} castShadow>
-              <boxGeometry args={[2.2, 2.1, 0.45]} />
+          {/* Rak Buku Sepanjang Dinding Belakang (Di Dalam Batas x: -2.6..+2.6) */}
+          {[-1.4, 1.4].map((bx) => (
+            <mesh key={bx} position={[bx, 1.05, -2.45]} castShadow>
+              <boxGeometry args={[2.1, 2.1, 0.45]} />
               <meshStandardMaterial color="#334155" roughness={0.7} />
             </mesh>
           ))}
           {/* AC Indoor */}
-          <mesh position={[0, 2.7, -2.65]}>
+          <mesh position={[0, 2.7, -2.55]}>
             <boxGeometry args={[1.2, 0.35, 0.25]} />
             <meshStandardMaterial color="#f8fafc" />
           </mesh>
@@ -1526,10 +1526,10 @@ export default function AlHanifPutriCampus() {
     }
   })
 
-  // Posisi pilar biru utama sayap utara (dilebarkan ke x = -14..+4 agar TUJUAN & MISI tidak terpotong)
-  const bluePillarXs = [-13.6, -4.8, 3.6]
+  // Posisi pilar biru utama sayap utara (TUJUAN & MISI menempel rapi di tiang biru kiri & kanan)
+  const bluePillarXs = [-13.0, -4.8, 3.6]
   // Posisi pilar kuning-hijau sekunder
-  const limePillarXs = [-9.2, -0.6]
+  const limePillarXs = [-9.0, -0.6]
 
   return (
     <group>
@@ -1581,26 +1581,40 @@ export default function AlHanifPutriCampus() {
       {[-1.4, 0.6].map((px) => (
         <PottedPlant key={`teras-plant-r-${px}`} position={[px, 0.14, -1.6]} scale={0.9} />
       ))}
-      {/* Bedeng Tanah & Tanaman Hias di Depan Teras Sayap Kanan (x = 1.2) termasuk Depan Budaya Mutu */}
-      <mesh position={[1.2, 0.07, 14]} receiveShadow>
-        <boxGeometry args={[0.9, 0.14, 30]} />
+      {/* Bedeng Tanah & Tanaman Hias Sayap Kanan (x = 1.2) — Dipotong di Akses Masuk Kantor Guru, Toilet, Samping Kanan Budaya Mutu/TU, & Kosong di Kepsek/Lajnah! */}
+      <mesh position={[1.2, 0.07, 1.4]} receiveShadow>
+        <boxGeometry args={[0.9, 0.14, 2.8]} />
         <meshStandardMaterial color="#5c4033" roughness={0.95} />
       </mesh>
-      {[0.5, 4.5, 8.5, 12.5, 16.2, 17.8, 20.5, 24.5, 28.0].map((pz) => (
-        <PottedPlant key={`east-plant-${pz}`} position={[1.2, 0.14, pz]} scale={0.85} />
+      {[0.7, 2.1].map((pz) => (
+        <PottedPlant key={`east-plant-a-${pz}`} position={[1.2, 0.14, pz]} scale={0.85} />
       ))}
-      {/* Bedeng Tanah & Tanaman Hias di Depan Perpustakaan (x = -13.3, Kiri & Kanan Pintu) */}
-      <mesh position={[-13.3, 0.07, -2.5]} receiveShadow>
+      <mesh position={[1.2, 0.07, 9.6]} receiveShadow>
+        <boxGeometry args={[0.9, 0.14, 6.6]} />
+        <meshStandardMaterial color="#5c4033" roughness={0.95} />
+      </mesh>
+      {[7.0, 9.5, 12.0].map((pz) => (
+        <PottedPlant key={`east-plant-b-${pz}`} position={[1.2, 0.14, pz]} scale={0.85} />
+      ))}
+      <mesh position={[1.2, 0.07, 17.0]} receiveShadow>
+        <boxGeometry args={[0.9, 0.14, 2.4]} />
+        <meshStandardMaterial color="#5c4033" roughness={0.95} />
+      </mesh>
+      {[16.3, 17.7].map((pz) => (
+        <PottedPlant key={`east-plant-c-${pz}`} position={[1.2, 0.14, pz]} scale={0.85} />
+      ))}
+      {/* Bedeng Tanah & Tanaman Hias di Depan Perpustakaan (x = -11.8, Terpisah dari Galon di x = -13.5!) */}
+      <mesh position={[-11.8, 0.07, -2.5]} receiveShadow>
         <boxGeometry args={[0.9, 0.14, 2.0]} />
         <meshStandardMaterial color="#5c4033" roughness={0.95} />
       </mesh>
-      <PottedPlant position={[-13.3, 0.14, -2.5]} scale={0.85} />
-      <mesh position={[-13.3, 0.07, 3.6]} receiveShadow>
+      <PottedPlant position={[-11.8, 0.14, -2.5]} scale={0.85} />
+      <mesh position={[-11.8, 0.07, 3.6]} receiveShadow>
         <boxGeometry args={[0.9, 0.14, 4.4]} />
         <meshStandardMaterial color="#5c4033" roughness={0.95} />
       </mesh>
       {[2.0, 3.6, 5.2].map((pz) => (
-        <PottedPlant key={`perpus-plant-${pz}`} position={[-13.3, 0.14, pz]} scale={0.85} />
+        <PottedPlant key={`perpus-plant-${pz}`} position={[-11.8, 0.14, pz]} scale={0.85} />
       ))}
 
       {/* 2. GEDUNG UTAMA UTARA / TABUS & LAB (3 LANTAI, x: -14..+4, z: -4..-13, Tangga di Pojokan Dalam) */}
@@ -1635,16 +1649,28 @@ export default function AlHanifPutriCampus() {
           <boxGeometry args={[1.72, 0.14, 0.46]} />
           <meshStandardMaterial color={PALETTE.white} />
         </mesh>
-        {/* Dinding Samping Kiri Gedung Utara (x = -13.8) */}
-        <mesh position={[-13.8, 5.6, -8.4]} castShadow receiveShadow>
-          <boxGeometry args={[0.4, 11.2, 9]} />
+        {/* Dinding Samping Kiri Gedung Utara (x = -13.8) — Terbuka di z: -6.4..-3.9 Agar Tangga Kiri Kelihatan & Bisa Diakses! */}
+        <mesh position={[-13.8, 5.6, -9.65]} castShadow receiveShadow>
+          <boxGeometry args={[0.4, 11.2, 6.5]} />
           <meshStandardMaterial color={PALETTE.peach} roughness={0.7} />
         </mesh>
-        {/* Dinding Samping Kanan Rapat ke Sayap Kanan (x = 3.9) */}
-        <mesh position={[3.9, 5.6, -8.4]} castShadow receiveShadow>
-          <boxGeometry args={[0.4, 11.2, 9]} />
+        {[3.05, 6.65, 10.25].map((ly) => (
+          <mesh key={`lwall-lintel-${ly}`} position={[-13.8, ly, -5.15]} castShadow>
+            <boxGeometry args={[0.4, 1.1, 2.5]} />
+            <meshStandardMaterial color={PALETTE.peach} roughness={0.7} />
+          </mesh>
+        ))}
+        {/* Dinding Samping Kanan (x = 3.9) — Terbuka di z: -6.4..-3.9 Agar Tangga Kanan Kelihatan & Bisa Diakses! */}
+        <mesh position={[3.9, 5.6, -9.65]} castShadow receiveShadow>
+          <boxGeometry args={[0.4, 11.2, 6.5]} />
           <meshStandardMaterial color={PALETTE.peach} roughness={0.7} />
         </mesh>
+        {[3.05, 6.65, 10.25].map((ly) => (
+          <mesh key={`rwall-lintel-${ly}`} position={[3.9, ly, -5.15]} castShadow>
+            <boxGeometry args={[0.4, 1.1, 2.5]} />
+            <meshStandardMaterial color={PALETTE.peach} roughness={0.7} />
+          </mesh>
+        ))}
         {/* Atap Rooftop Solid Penuh (Tangga Sudah Berada di Kanan Perpus & Kiri Etalase!) */}
         <mesh position={[-4.9, 11.35, -8.4]} castShadow receiveShadow>
           <boxGeometry args={[18.2, 0.4, 9.0]} />
@@ -1837,8 +1863,8 @@ export default function AlHanifPutriCampus() {
             </mesh>
           ))}
         </group>
-        {/* Meja Piket di Depan Tabus */}
-        <group position={[-3.4, 0, -5.65]}>
+        {/* Meja Piket di Depan Tabus (Tidak Mepet Tembok) */}
+        <group position={[-3.4, 0, -5.25]}>
           <mesh position={[0, 0.72, 0]} castShadow>
             <boxGeometry args={[1.4, 0.72, 0.75]} />
             <meshStandardMaterial color="#78350f" roughness={0.7} />
@@ -2072,13 +2098,13 @@ export default function AlHanifPutriCampus() {
       <StudentMotoParking position={[6.5, 0, -18.5]} />
       <AsramaBuilding position={[1, 0, -27.5]} />
 
-      {/* 4. PAPAN TUJUAN & PAPAN MISI SMAIT (Tampak Penuh Tidak Terpotong di Sisi Kiri & Kanan Depan) */}
-      <mesh position={[-12.2, 1.55, -3.42]}>
-        <planeGeometry args={[1.45, 2.55]} />
+      {/* 4. PAPAN TUJUAN & PAPAN MISI SMAIT (Menempel Rapi di Tiang Biru Kiri x=-13.0 & Kanan x=+3.6) */}
+      <mesh position={[-13.0, 1.55, -3.45]}>
+        <planeGeometry args={[1.15, 2.35]} />
         <meshStandardMaterial map={tujuanSignTex} />
       </mesh>
-      <mesh position={[2.2, 1.55, -3.42]}>
-        <planeGeometry args={[1.45, 2.55]} />
+      <mesh position={[3.6, 1.55, -3.45]}>
+        <planeGeometry args={[1.15, 2.35]} />
         <meshStandardMaterial map={misiSignTex} />
       </mesh>
 
