@@ -23,28 +23,29 @@ const NO_INPUT = { forward: false, backward: false, left: false, right: false, j
 
 /** Menghitung ketinggian lantai / anak tangga di Kampus Putri SMAIT Al Hanif (Lt 1 <-> Lt 2 <-> Lt 3 <-> Rooftop) */
 function getAlHanifFloorHeight(x, z, currentY) {
-  // 1. Cek Zona Tangga TERLEBIH DAHULU (Kiri: x -11.35..-8.15, Kanan: x 0.65..3.85)
-  if (x >= -11.35 && x <= -8.15) {
-    const tLeft = THREE.MathUtils.clamp((-8.2 - x) / 3.0, 0, 1)
+  // 1. Cek Zona Tangga di Pojok Dalam (Kiri: x -13.6..-10.4, Kanan: x 0.65..3.85, z: -11.4..-7.2)
+  if (x >= -13.6 && x <= -10.4) {
+    const tLeft = THREE.MathUtils.clamp((-10.5 - x) / 3.0, 0, 1)
     const tRight = 1 - tLeft
-    if (z >= -5.15 && z <= -4.05 && currentY < 4.5) return tLeft * 3.6
-    if (z >= -6.15 && z < -5.15 && currentY >= 2.4 && currentY < 8.1) return 3.6 + tRight * 3.6
-    if (z >= -7.25 && z < -6.15 && currentY >= 6.0) return 7.2 + tLeft * 4.35
+    if (z >= -8.6 && z <= -7.2 && currentY < 4.5) return tLeft * 3.6
+    if (z >= -10.0 && z < -8.6 && currentY >= 2.4 && currentY < 8.1) return 3.6 + tRight * 3.6
+    if (z >= -11.4 && z < -10.0 && currentY >= 6.0) return 7.2 + tLeft * 4.35
   }
 
   if (x >= 0.65 && x <= 3.85) {
     const tRight = THREE.MathUtils.clamp((x - 0.7) / 3.0, 0, 1)
     const tLeft = 1 - tRight
-    if (z >= -5.15 && z <= -4.05 && currentY < 4.5) return tRight * 3.6
-    if (z >= -6.15 && z < -5.15 && currentY >= 2.4 && currentY < 8.1) return 3.6 + tLeft * 3.6
-    if (z >= -7.25 && z < -6.15 && currentY >= 6.0) return 7.2 + tRight * 4.35
+    if (z >= -8.6 && z <= -7.2 && currentY < 4.5) return tRight * 3.6
+    if (z >= -10.0 && z < -8.6 && currentY >= 2.4 && currentY < 8.1) return 3.6 + tLeft * 3.6
+    if (z >= -11.4 && z < -10.0 && currentY >= 6.0) return 7.2 + tRight * 4.35
   }
 
-  // 2. Pelat Datar Rooftop (Utara x: -11.5..4.0 + Atas Perpustakaan x: -17.6..-11.5, z: -4..4.3)
+  // 2. Pelat Datar Rooftop (Utara x: -14.0..4.0 + Atas Perpustakaan x: -20.0..-14.0 + Atas AULA x: 4.0..9.8)
   if (
     currentY >= 10.2 &&
-    ((x >= -11.5 && x <= 4.0 && z >= -12.7 && z <= -3.9) ||
-      (x >= -17.6 && x <= -11.4 && z >= -4.0 && z <= 4.3))
+    ((x >= -14.0 && x <= 4.0 && z >= -12.7 && z <= -3.9) ||
+      (x >= -20.0 && x <= -13.9 && z >= -4.0 && z <= 6.1) ||
+      (x >= 4.0 && x <= 9.8 && z >= -4.0 && z <= 31.8))
   ) {
     return 11.55
   }
@@ -52,8 +53,8 @@ function getAlHanifFloorHeight(x, z, currentY) {
   // 3. Pelat Datar Lantai 3 (Utara + Atas Perpustakaan + Sayap Kanan menuju AULA)
   if (
     currentY >= 6.0 &&
-    ((x >= -11.4 && x <= 4.0 && z >= -12.4 && z <= -3.95) ||
-      (x >= -17.5 && x <= -11.4 && z >= -4.0 && z <= 4.2) ||
+    ((x >= -14.0 && x <= 4.0 && z >= -12.4 && z <= -3.95) ||
+      (x >= -19.9 && x <= -13.9 && z >= -4.0 && z <= 6.0) ||
       (x >= 1.5 && x <= 9.5 && z >= -6.2 && z <= 32.0))
   ) {
     return 7.2
@@ -62,8 +63,8 @@ function getAlHanifFloorHeight(x, z, currentY) {
   // 4. Pelat Datar Lantai 2 (Utara + Atas Perpustakaan + Sayap Kanan menuju LAB KOMPUTER)
   if (
     currentY >= 2.4 &&
-    ((x >= -11.4 && x <= 4.0 && z >= -12.4 && z <= -3.95) ||
-      (x >= -17.5 && x <= -11.4 && z >= -4.0 && z <= 4.2) ||
+    ((x >= -14.0 && x <= 4.0 && z >= -12.4 && z <= -3.95) ||
+      (x >= -19.9 && x <= -13.9 && z >= -4.0 && z <= 6.0) ||
       (x >= 1.5 && x <= 9.5 && z >= -6.2 && z <= 32.0))
   ) {
     return 3.6
@@ -72,29 +73,35 @@ function getAlHanifFloorHeight(x, z, currentY) {
   return 0
 }
 
-/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (Gedung kompak sesuai garis merah + akses Lt2/3 & Rooftop atas Perpus) */
+/** Batas gerak aman di Kampus Putri SMAIT Al Hanif (Gedung kompak + akses Lt2/3 & Rooftop atas Perpus + atas AULA) */
 function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
-  // Jika di Rooftop (y >= 10.2): bisa jalan di atap gedung utama DAN belok ke atap atas Perpustakaan
+  // Jika di Rooftop (y >= 10.2): bisa jalan di atap gedung utama, atap atas Perpustakaan, DAN atap atas AULA
   if (currentY >= 10.2) {
-    if (rawNextX <= -11.4) {
+    if (rawNextX <= -13.9) {
       return [
-        THREE.MathUtils.clamp(rawNextX, -17.4, -11.4),
-        THREE.MathUtils.clamp(rawNextZ, -3.9, 4.1),
+        THREE.MathUtils.clamp(rawNextX, -19.8, -13.9),
+        THREE.MathUtils.clamp(rawNextZ, -3.9, 5.9),
+      ]
+    }
+    if (rawNextX >= 3.9 && rawNextZ >= -4.0) {
+      return [
+        THREE.MathUtils.clamp(rawNextX, 3.9, 9.6),
+        THREE.MathUtils.clamp(rawNextZ, -4.0, 31.6),
       ]
     }
     return [
-      THREE.MathUtils.clamp(rawNextX, -11.4, 3.8),
-      THREE.MathUtils.clamp(rawNextZ, -12.5, -4.1),
+      THREE.MathUtils.clamp(rawNextX, -13.9, 4.0),
+      THREE.MathUtils.clamp(rawNextZ, -12.5, -4.0),
     ]
   }
 
   // Jika di Lantai 2 atau Lantai 3 (y >= 2.4): bisa belok ke atas Perpustakaan (kiri) ATAU ke Sayap Kanan (Lab Komputer / AULA)
   if (currentY >= 2.4) {
-    // Belok Kiri ke Lantai 2/3 di atas Perpustakaan (x <= -11.4)
-    if (rawNextX <= -11.4 && rawNextZ >= -6.2 && rawNextZ <= 4.1) {
+    // Belok Kiri ke Lantai 2/3 di atas Perpustakaan (x <= -13.9)
+    if (rawNextX <= -13.9 && rawNextZ >= -6.2 && rawNextZ <= 6.0) {
       return [
-        THREE.MathUtils.clamp(rawNextX, -17.4, -11.4),
-        THREE.MathUtils.clamp(rawNextZ, -3.8, 4.0),
+        THREE.MathUtils.clamp(rawNextX, -19.8, -13.9),
+        THREE.MathUtils.clamp(rawNextZ, -3.8, 5.8),
       ]
     }
 
@@ -109,51 +116,53 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
       return [rx, rz]
     }
 
-    const nextX = THREE.MathUtils.clamp(rawNextX, -11.4, 3.8)
+    const nextX = THREE.MathUtils.clamp(rawNextX, -13.9, 3.8)
     const nextZ = THREE.MathUtils.clamp(rawNextZ, -12.3, -4.05)
 
     if (nextZ >= -6.1) return [nextX, nextZ]
 
     const inDoorA = nextX >= -6.6 && nextX <= -5.2
     const inDoorB = nextX >= -1.6 && nextX <= -0.2
-    if (prevZ >= -6.1 && !(inDoorA || inDoorB)) return [nextX, -6.1]
+    const inStairLeft = nextX >= -13.6 && nextX <= -10.4
+    const inStairRight = nextX >= 0.65 && nextX <= 3.8
+    if (prevZ >= -6.1 && !(inDoorA || inDoorB || inStairLeft || inStairRight)) return [nextX, -6.1]
 
     let finalZ = nextZ
-    if (prevZ < -6.8 && finalZ >= -6.8 && !(inDoorA || inDoorB)) finalZ = -6.8
+    if (prevZ < -6.8 && finalZ >= -6.8 && !(inDoorA || inDoorB || inStairLeft || inStairRight)) finalZ = -6.8
     return [nextX, finalZ]
   }
 
-  const nextX = THREE.MathUtils.clamp(rawNextX, -33.5, 9.5)
+  const nextX = THREE.MathUtils.clamp(rawNextX, -35.5, 9.5)
   const nextZ = THREE.MathUtils.clamp(rawNextZ, -27.5, 32.8)
 
   // Area belakang sekolah & samping kiri (Kantin SMA, ex-BK, UKS, Cuci Piring, Lapangan, Parkiran Guru, Asrama, z <= -13.1)
   if (nextZ <= -13.1) {
-    if (prevZ <= -13.1 && nextZ > -13.1 && ((nextX >= -3.0 && nextX <= -1.0) || (nextX >= -11.3 && nextX <= -9.2))) {
+    if (prevZ <= -13.1 && nextZ > -13.1 && ((nextX >= -3.0 && nextX <= -1.0) || (nextX >= -13.5 && nextX <= -11.4))) {
       return [nextX, nextZ]
     }
-    return [THREE.MathUtils.clamp(nextX, -33.5, 9.5), nextZ]
+    return [THREE.MathUtils.clamp(nextX, -35.5, 9.5), nextZ]
   }
 
-  // Area Lapangan Olahraga & Parkiran Guru di samping kiri (x <= -18.2, z: -13.1 .. 4.5)
-  if (nextX <= -18.2 && nextZ <= 4.5) {
+  // Area Lapangan Olahraga & Parkiran Guru di samping kiri (x <= -20.5, z: -13.1 .. 6.2)
+  if (nextX <= -20.5 && nextZ <= 6.2) {
     return [nextX, nextZ]
   }
 
-  // Area Perpustakaan di Sayap Kiri Lantai 1 (x: -17.5 .. -11.9, z: -3.5 .. 4.2) lewat pintu (z: -1.5 .. 1.2)
-  if (nextX < -11.8 && nextZ < 4.5 && nextZ >= -3.8) {
+  // Area Perpustakaan di Sayap Kiri Lantai 1 (x: -19.8 .. -14.1, z: -3.5 .. 5.9) lewat pintu (z: -1.5 .. 1.2)
+  if (nextX < -14.0 && nextZ < 6.2 && nextZ >= -3.8) {
     const inLibDoor = nextZ >= -1.6 && nextZ <= 1.3
-    if (prevX >= -11.8 && !inLibDoor) return [-11.75, nextZ]
-    return [THREE.MathUtils.clamp(nextX, -17.4, -11.8), THREE.MathUtils.clamp(nextZ, -3.5, 4.1)]
+    if (prevX >= -14.0 && !inLibDoor) return [-13.95, nextZ]
+    return [THREE.MathUtils.clamp(nextX, -19.8, -14.0), THREE.MathUtils.clamp(nextZ, -3.5, 5.9)]
   }
 
-  // Area Saung di sisi kiri luar (x < -11.3, z >= 4.5)
-  if (nextX < -11.3 && nextZ >= 4.5) {
-    return [THREE.MathUtils.clamp(nextX, -25.0, -11.3), THREE.MathUtils.clamp(nextZ, 4.5, 32.8)]
+  // Area Saung di sisi kiri luar (x < -13.5, z >= 6.2)
+  if (nextX < -13.5 && nextZ >= 6.2) {
+    return [THREE.MathUtils.clamp(nextX, -26.0, -13.5), THREE.MathUtils.clamp(nextZ, 6.2, 32.8)]
   }
 
   // Jika berada di luar atau di koridor depan kelas (z >= -6.1), bebas bergerak di halaman U-shape
   if (nextZ >= -6.1 && nextX < 3.9) {
-    return [THREE.MathUtils.clamp(nextX, -17.5, 3.85), nextZ]
+    return [THREE.MathUtils.clamp(nextX, -19.8, 3.85), nextZ]
   }
 
   // Sayap Kanan Panjang (x >= 3.9, z: 2.0 .. 32.0): 6 ruangan (Kantor Guru+Wakasek, BK, Toilet, TU, Kepsek, Lajnah)
@@ -170,23 +179,24 @@ function clampAlHanifPosition(prevX, prevZ, rawNextX, rawNextZ, currentY = 0) {
     return [THREE.MathUtils.clamp(nextX, 3.9, 9.4), finalZ]
   }
 
-  // Di dalam Lab Tata Busana (x: -9.2..-1.0) & Lab Tata Boga (x: -1.0..3.7) + Lorong Kiri (x: -11.3..-9.2)
+  // Di dalam Lab Tata Busana (x: -10.2..-1.0) & Lab Tata Boga (x: -1.0..0.7) + Lorong Tangga Kiri/Kanan
   const inDoorA = nextX >= -6.6 && nextX <= -5.2
   const inDoorB = nextX >= -1.6 && nextX <= -0.2
-  const inLeftHallway = nextX >= -11.3 && nextX <= -9.2
+  const inLeftHallway = nextX >= -13.6 && nextX <= -10.4
+  const inRightStair = nextX >= 0.65 && nextX <= 3.8
   const inBackDoor = (nextX >= -3.0 && nextX <= -1.0) || inLeftHallway
 
-  if (prevZ >= -6.1 && !(inDoorA || inDoorB || inLeftHallway)) {
-    return [THREE.MathUtils.clamp(nextX, -11.3, 3.7), -6.1]
+  if (prevZ >= -6.1 && !(inDoorA || inDoorB || inLeftHallway || inRightStair)) {
+    return [THREE.MathUtils.clamp(nextX, -13.6, 3.7), -6.1]
   }
 
-  let finalX = THREE.MathUtils.clamp(nextX, -11.3, 3.7)
+  let finalX = THREE.MathUtils.clamp(nextX, -13.6, 3.7)
   if (prevX < -1.2 && finalX >= -1.2) finalX = -1.25
   else if (prevX > -0.8 && finalX <= -0.8) finalX = -0.75
 
   let finalZ = nextZ
   if (!inBackDoor && finalZ < -12.4) finalZ = -12.4
-  if (prevZ < -6.8 && finalZ >= -6.8 && !(inDoorA || inDoorB || inLeftHallway)) finalZ = -6.8
+  if (prevZ < -6.8 && finalZ >= -6.8 && !(inDoorA || inDoorB || inLeftHallway || inRightStair)) finalZ = -6.8
 
   return [finalX, finalZ]
 }

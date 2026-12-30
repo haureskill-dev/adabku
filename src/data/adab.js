@@ -253,7 +253,7 @@ export const AL_HANIF_MISSIONS = [
     id: 'alhanif-3',
     title: 'Perpustakaan Bookflix (Adab Ilmu)',
     zone: 'Dalam Perpustakaan',
-    x: -14.5,
+    x: -16.5,
     z: -0.2,
     type: 'prinsip',
     illustration: 'sekolah_tertib_kelas',
