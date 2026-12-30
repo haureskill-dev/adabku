@@ -576,6 +576,73 @@ function LabTataBusanaInterior() {
   )
 }
 
+/** Interior Ruangan Sayap Kanan (Ruang BK Counseling Corner, Kantor Guru, Toilet, TU, Kepsek, Lajnah) */
+function EastWingInteriors() {
+  return (
+    <group>
+      {/* RUANG BK (z = 9.5): Counseling Corner, 3 Kursi Kayu Bantalan Biru Tua, Sofa Kuning, 2 Pouf Bulat, Meja Batik & Lemari Kaca */}
+      <group position={[22.9, 0, 9.5]}>
+        {/* 3 Kursi Kayu Bantalan Biru Gelap */}
+        {[-1.2, 0, 1.2].map((kz) => (
+          <group key={kz} position={[-1.4, 0, kz]}>
+            <mesh position={[0, 0.38, 0]} castShadow>
+              <boxGeometry args={[0.7, 0.25, 0.85]} />
+              <meshStandardMaterial color="#1e293b" roughness={0.7} />
+            </mesh>
+            <mesh position={[-0.32, 0.72, 0]} castShadow>
+              <boxGeometry args={[0.14, 0.65, 0.85]} />
+              <meshStandardMaterial color="#78350f" />
+            </mesh>
+          </group>
+        ))}
+        {/* Sofa Kuning Mustard di Sisi Kanan */}
+        <mesh position={[1.4, 0.42, 0.2]} castShadow>
+          <boxGeometry args={[0.95, 0.65, 1.85]} />
+          <meshStandardMaterial color="#eab308" roughness={0.8} />
+        </mesh>
+        {/* Meja Tengah dengan Taplak Batik Merah Marun */}
+        <mesh position={[0, 0.45, 0]} castShadow>
+          <boxGeometry args={[0.75, 0.08, 1.45]} />
+          <meshStandardMaterial color="#881337" roughness={0.7} />
+        </mesh>
+        {/* 2 Pouf Bulat Kuning */}
+        <mesh position={[0.45, 0.26, -1.05]} castShadow>
+          <cylinderGeometry args={[0.3, 0.28, 0.52, 16]} />
+          <meshStandardMaterial color="#ca8a04" roughness={0.8} />
+        </mesh>
+        <mesh position={[0.45, 0.26, 1.15]} castShadow>
+          <cylinderGeometry args={[0.3, 0.28, 0.52, 16]} />
+          <meshStandardMaterial color="#ca8a04" roughness={0.8} />
+        </mesh>
+        {/* Lemari Arsip Kaca Coklat */}
+        <mesh position={[2.2, 1.15, -1.35]} castShadow>
+          <boxGeometry args={[0.65, 2.3, 1.3]} />
+          <meshStandardMaterial color="#7c2d12" roughness={0.6} />
+        </mesh>
+        {/* Standing Banner Counseling Corner */}
+        <mesh position={[0.9, 0.95, -1.95]} castShadow>
+          <boxGeometry args={[0.75, 1.9, 0.06]} />
+          <meshStandardMaterial color="#7e22ce" />
+        </mesh>
+      </group>
+
+      {/* KANTOR GURU, RUANG TU, RUANG KEPSEK, RUANG LAJNAH: Meja Kerja & Lemari */}
+      {[4.5, 19.5, 24.5, 29.5].map((rz) => (
+        <group key={`office-${rz}`} position={[23.0, 0, rz]}>
+          <mesh position={[0.6, 0.72, 0]} castShadow>
+            <boxGeometry args={[1.5, 0.08, 2.4]} />
+            <meshStandardMaterial color="#b45309" roughness={0.6} />
+          </mesh>
+          <mesh position={[2.1, 1.0, 0]} castShadow>
+            <boxGeometry args={[0.55, 2.0, 2.2]} />
+            <meshStandardMaterial color="#78350f" roughness={0.7} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
 /** Kantin SMA di Belakang Sekolah (Meja Panjang Hitam, Bangku, Etalase Kaca, Atap) */
 function BackCanteen({ position = [2.5, 0, -18.0] }) {
   return (
@@ -819,22 +886,51 @@ function ClassroomInterior({ centerX, y = 0, zCenter, roomType = 'library' }) {
         </>
       )}
       {roomType === 'classroom' && (
-        /* RUANG KELAS LANTAI 2: Papan Tulis Hijau, Meja & Kursi Siswi */
+        /* RUANG KELAS LANTAI 2 & 3: Papan Tulis Putih, Layar Proyektor, Proyektor Gantung, AC, Tirai Oranye, Rak Buku & Meja-Kursi */
         <>
-          <mesh position={[0, 1.75, -2.65]}>
-            <boxGeometry args={[3.8, 1.4, 0.08]} />
-            <meshStandardMaterial color="#14532d" roughness={0.6} />
+          {/* Papan Tulis Putih & Layar Proyektor */}
+          <mesh position={[-1.4, 1.75, -2.68]}>
+            <boxGeometry args={[3.4, 1.35, 0.06]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.25} />
           </mesh>
-          {[-1.8, 1.6].map((dx) =>
-            [-0.5, 1.1].map((dz) => (
+          <mesh position={[1.6, 1.85, -2.65]}>
+            <boxGeometry args={[2.0, 1.5, 0.06]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+          </mesh>
+          {/* Proyektor Gantung di Plafon */}
+          <mesh position={[1.2, 3.0, 0.2]}>
+            <cylinderGeometry args={[0.04, 0.04, 0.7, 8]} />
+            <meshStandardMaterial color="#334155" />
+          </mesh>
+          <mesh position={[1.2, 2.65, 0.2]}>
+            <boxGeometry args={[0.42, 0.16, 0.36]} />
+            <meshStandardMaterial color="#e2e8f0" />
+          </mesh>
+          {/* Unit AC Indoor & Tirai Oranye di Dinding Depan */}
+          <mesh position={[-2.2, 2.85, 2.58]}>
+            <boxGeometry args={[1.15, 0.34, 0.24]} />
+            <meshStandardMaterial color="#ffffff" />
+          </mesh>
+          <mesh position={[-2.2, 1.65, 2.62]}>
+            <boxGeometry args={[1.8, 1.4, 0.04]} />
+            <meshStandardMaterial color="#fb923c" roughness={0.85} />
+          </mesh>
+          {/* Rak Buku Pojok Baca */}
+          <mesh position={[3.6, 0.85, -2.45]} castShadow>
+            <boxGeometry args={[1.5, 1.7, 0.42]} />
+            <meshStandardMaterial color="#78350f" roughness={0.7} />
+          </mesh>
+          {/* Deretan Meja & Kursi Siswi Warna Krem */}
+          {[-2.2, 0, 2.2].map((dx) =>
+            [-0.7, 1.1].map((dz) => (
               <group key={`${dx}-${dz}`} position={[dx, 0, dz]}>
                 <mesh position={[0, 0.72, 0]} castShadow>
-                  <boxGeometry args={[1.2, 0.08, 0.65]} />
-                  <meshStandardMaterial color="#d97706" roughness={0.6} />
+                  <boxGeometry args={[1.15, 0.07, 0.62]} />
+                  <meshStandardMaterial color="#fde68a" roughness={0.55} />
                 </mesh>
-                <mesh position={[0, 0.44, 0.55]} castShadow>
-                  <boxGeometry args={[0.55, 0.07, 0.45]} />
-                  <meshStandardMaterial color="#b45309" />
+                <mesh position={[0, 0.44, 0.52]} castShadow>
+                  <boxGeometry args={[0.5, 0.06, 0.44]} />
+                  <meshStandardMaterial color="#d97706" />
                 </mesh>
               </group>
             )),
@@ -1343,6 +1439,7 @@ export default function AlHanifPutriCampus() {
             <RoomLabelSign label={label} position={[19.83, 2.65, dz]} />
           </group>
         ))}
+        <EastWingInteriors />
       </group>
 
       {/* 3C. GEDUNG SMP DI SELATAN (Menutup Bentuk U di Ujung Sayap Kanan, z: 34..39) */}
